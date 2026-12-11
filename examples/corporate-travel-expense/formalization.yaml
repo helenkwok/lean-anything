@@ -1,0 +1,32 @@
+schema: lean-anything/v0.1
+name: corporate-travel-expense
+description: >
+  A multi-clause travel and expense policy with thresholds, override edges,
+  a proved mileage-rate counterexample, a declared taxi-cap gap, and
+  kernel-checked boundary tests.
+source: sources/policy.md
+manifest: ingest/manifest.json
+profile: core
+toolchain: leanprover/lean4:v4.36.0
+modules:
+  - CorporateTravelExpense
+expectations:
+  require_full_coverage: true
+  require_boundary_suite: true
+  require_conflict_check: true
+  require_gap_check: true
+  require_counterexample: true
+standard_axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+dismissals: []
+contestable:
+  - id: mileage-payment-rate
+    passage_id: doc/sec-6/cl-6.1
+    status: counterexample
+    detail: >
+      Clause 2.6 states 67 cents per mile. Clause 6.1 states that the finance
+      system pays 65 cents. The formalization proves the rates differ and does
+      not treat the paid rate as the policy obligation.
+out_of_scope: []

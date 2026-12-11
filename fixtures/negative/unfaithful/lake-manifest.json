@@ -1,0 +1,14 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "LeanAnything",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../../lean/LeanAnything",
+   "copy": false,
+   "configFile": "lakefile.toml"}],
+ "name": "Unfaithful",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

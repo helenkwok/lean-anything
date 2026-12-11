@@ -1,0 +1,590 @@
+{
+  "id": "sha256:52044a544c374090c8b145344a68545334f85e19dbc78553b0d296acd01dd612",
+  "schema": "lean-anything.evidence/v0.1",
+  "tool": "gate",
+  "subject": "examples/corporate-travel-expense",
+  "status": "pass",
+  "authority": "Contestable",
+  "result": {
+    "audit": {
+      "admit": [],
+      "axiom_dependencies": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.alcoholLimitWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.alcoholOverlap"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.alcoholProhibitionWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.appliesToWorkforceWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.cfoWaiverWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.clientAlcoholPermissionWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.directorApprovalWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.directorSupersedesWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.directorThresholdWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.domesticMealCapWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.domesticMealDutyWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.emergencyExemptionWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.emergencyWindowWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.expenseBoundarySuite"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.internationalDeemingWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.internationalMealCapWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.internationalMealDutyWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.managerApprovalWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.managerThresholdWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.mileageDiscrepancyWitness"
+        },
+        {
+          "axioms": [],
+          "constant": "CorporateTravelExpense.mileagePaymentCounterexample"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.mileageReimbursementWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.mileage_rates_differ"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.paidMileageRateWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.receiptDutyWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.receiptThresholdWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.repeatDeductionWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.repeatPenaltyWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.statedMileageRateWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.taxiCapGap"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.taxiCapGapRuleWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "CorporateTravelExpense.whistleblowerSavingWitness"
+        }
+      ],
+      "boundary_suites": [
+        "CorporateTravelExpense.expenseBoundarySuite"
+      ],
+      "conflicts": [
+        "CorporateTravelExpense.alcoholOverlap"
+      ],
+      "contestable": [
+        "mileage-payment-rate (doc/sec-6/cl-6.1)"
+      ],
+      "counterexamples": [
+        "CorporateTravelExpense.mileagePaymentCounterexample"
+      ],
+      "custom_axioms": [],
+      "dismissed": [],
+      "expectation_failures": [],
+      "failures": [],
+      "gaps": [
+        "CorporateTravelExpense.taxiCapGap"
+      ],
+      "missing_witnesses": [],
+      "model_only_quantities": [
+        "0",
+        "1",
+        "119",
+        "121",
+        "149",
+        "151",
+        "24",
+        "26",
+        "40",
+        "47",
+        "49",
+        "499",
+        "4999",
+        "5001",
+        "501",
+        "74",
+        "76",
+        "80"
+      ],
+      "nonstandard_axioms": [],
+      "rules": [
+        "applies_to_workforce",
+        "whistleblower_saving",
+        "receipt_threshold",
+        "manager_threshold",
+        "director_threshold",
+        "domestic_meal_cap",
+        "international_meal_cap",
+        "stated_mileage_rate",
+        "alcohol_limit",
+        "emergency_window",
+        "repeat_deduction",
+        "receipt_duty",
+        "manager_approval",
+        "director_approval",
+        "domestic_meal_duty",
+        "international_meal_duty",
+        "emergency_exemption",
+        "mileage_reimbursement",
+        "alcohol_prohibition",
+        "client_alcohol_permission",
+        "cfo_waiver",
+        "repeat_penalty",
+        "paid_mileage_rate",
+        "mileage_discrepancy",
+        "director_supersedes",
+        "international_deeming",
+        "taxi_cap_gap"
+      ],
+      "sorry": [],
+      "traceability_failures": [],
+      "unaccounted_comparators": [],
+      "unaccounted_overrides": [],
+      "unaccounted_quantities": [],
+      "uncited_passages": [],
+      "unknowns": [],
+      "vacuous": [],
+      "witnesses": [
+        "applies_to_workforce",
+        "whistleblower_saving",
+        "receipt_threshold",
+        "manager_threshold",
+        "director_threshold",
+        "domestic_meal_cap",
+        "international_meal_cap",
+        "stated_mileage_rate",
+        "alcohol_limit",
+        "emergency_window",
+        "repeat_deduction",
+        "receipt_duty",
+        "manager_approval",
+        "director_approval",
+        "domestic_meal_duty",
+        "international_meal_duty",
+        "emergency_exemption",
+        "mileage_reimbursement",
+        "alcohol_prohibition",
+        "client_alcohol_permission",
+        "cfo_waiver",
+        "repeat_penalty",
+        "paid_mileage_rate",
+        "mileage_discrepancy",
+        "director_supersedes",
+        "international_deeming",
+        "taxi_cap_gap"
+      ]
+    },
+    "build": {
+      "errors": [],
+      "exit_code": 0,
+      "ok": true,
+      "warnings": []
+    },
+    "failures": [],
+    "yaml_errors": []
+  },
+  "provenance": [
+    {
+      "source": "examples/corporate-travel-expense/sources/policy.md",
+      "content_hash": "sha256:47ae0dee1bd2f76487e62be4e981eedb2a11bef4dca70f2be25aa2e06c73c416"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-1/cl-1.1",
+      "start_line": 5,
+      "end_line": 5,
+      "content_hash": "sha256:4b6c915d6d13573a41a3a26af52a1aec0c96799ecfd3e791c0aae04a064939e3"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-1/cl-1.2",
+      "start_line": 7,
+      "end_line": 7,
+      "content_hash": "sha256:3de9e2666d3c14fc5058a939fed151ea0e10f6a019b621aa1c8b3fe7eec17c18"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.1",
+      "start_line": 11,
+      "end_line": 11,
+      "content_hash": "sha256:1a35c64a8e3d34c2ad5d9c06fed8ceae20dc2bd2e33550c5161820772e3d4059"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.2",
+      "start_line": 13,
+      "end_line": 13,
+      "content_hash": "sha256:b66115c8d7741e6256495769383779845244e8e0c839f9c3e0776d3634d1459d"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.3",
+      "start_line": 15,
+      "end_line": 15,
+      "content_hash": "sha256:d65c7769b0db50712b2d94e1f6a711df5245e0a827a8b18fe26bc10dcb8739a4"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.4",
+      "start_line": 17,
+      "end_line": 17,
+      "content_hash": "sha256:843228346381f1316600611839232ae6fac4997193a9209987d7756b416f6541"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.5",
+      "start_line": 19,
+      "end_line": 19,
+      "content_hash": "sha256:7a8123b67c63a2c6ed97916304c7e649c0fa50a9dc47220b6619d37b25747567"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.6",
+      "start_line": 21,
+      "end_line": 21,
+      "content_hash": "sha256:db935c81018381802538d151fddc394ccabff90ca3a9567ba66b59f2a9eb084c"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.7",
+      "start_line": 23,
+      "end_line": 23,
+      "content_hash": "sha256:8aa3771cc6468c4b7d8e9e1577cb76a634b728080b0b90ce51ec4a3aec8b98e4"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.8",
+      "start_line": 25,
+      "end_line": 25,
+      "content_hash": "sha256:dd8d0a184da2ce8a944d92ae8f96ecfaa5478e1e4a667fec22548351f4d0fc09"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.9",
+      "start_line": 27,
+      "end_line": 27,
+      "content_hash": "sha256:9ab685e39b8e774abe52f254297a303b6414d201774ae8d60dd179aa7d9d1cfc"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.1",
+      "start_line": 31,
+      "end_line": 31,
+      "content_hash": "sha256:b27e13fa4d1f4c78fce3072f45dbc3b257cc96ec85019ecc0ab34e76dbe42323"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.2",
+      "start_line": 33,
+      "end_line": 33,
+      "content_hash": "sha256:de53b15a225f8a6a3c4342002dc1e21e8d52f602908a89b95a4a0895e7b6901f"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.3",
+      "start_line": 35,
+      "end_line": 35,
+      "content_hash": "sha256:f01a283f017ba9469dea443967338a1f36385061e3011ce381f4581920621c37"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.4",
+      "start_line": 37,
+      "end_line": 37,
+      "content_hash": "sha256:0387bb6eddedb3352ba42ebe439a3e1df1d5ba0742ec6753503d90cef314b6df"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.5",
+      "start_line": 39,
+      "end_line": 39,
+      "content_hash": "sha256:d4d59ae9f87444d17c76a8ce7112aeaf2da31ed2e65927cf4eba697e20021d50"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.6",
+      "start_line": 41,
+      "end_line": 41,
+      "content_hash": "sha256:080fbe58a31e034b443f556f8618f0a4afc971fae5a0ed888a06db906c210c72"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.7",
+      "start_line": 43,
+      "end_line": 43,
+      "content_hash": "sha256:136f2692e808e6a7de5b64487837f7e0271b1a29ec3ffe5f1a52eaa2dcafef43"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-4/cl-4.1",
+      "start_line": 47,
+      "end_line": 47,
+      "content_hash": "sha256:6a997b4e1b88b7602230499340956fea9ddd841e07413dbb36a96cddabac6ba6"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-4/cl-4.2",
+      "start_line": 49,
+      "end_line": 49,
+      "content_hash": "sha256:c2399b4f28536c50607c60ba555869e50cbc76db8738c3567463d304de135913"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.1",
+      "start_line": 53,
+      "end_line": 53,
+      "content_hash": "sha256:26f12e6c94976900b3abb42cfe2dc5c79db4fb3d747ae74ef5c92a0527adc864"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.2",
+      "start_line": 55,
+      "end_line": 55,
+      "content_hash": "sha256:ecb1578212d3e952533cdab6b2f2dd199f38885c84ee25c12fba866a78cc083b"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-6/cl-6.1",
+      "start_line": 59,
+      "end_line": 59,
+      "content_hash": "sha256:3d29850f200fb723891dc9c768a3c502c3838ee017254c944e04cf358e1a1b86"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-6/cl-6.2",
+      "start_line": 61,
+      "end_line": 61,
+      "content_hash": "sha256:a41c0a9c4793592af300398248ee5fd891b5ef3fe7b879f0c4028999c453a84f"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-7/cl-7.1",
+      "start_line": 65,
+      "end_line": 65,
+      "content_hash": "sha256:cb85b6fe2b7ca3c5066fcd0490d9d690dae28ec0e446512f90b5cdd4ed021345"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-7/cl-7.2",
+      "start_line": 67,
+      "end_line": 67,
+      "content_hash": "sha256:87a541f5c56a6b58ac16fdf01b357474bd4f588a4677dce3526a246fcc5f84b8"
+    },
+    {
+      "source": "sources/policy.md",
+      "passage_id": "doc/sec-8/cl-8.1",
+      "start_line": 71,
+      "end_line": 71,
+      "content_hash": "sha256:ad71f91fd113483e37f8686dd9e76e3f28ac161cc51d221c0a5fee51edc714c4"
+    }
+  ],
+  "coverage": {
+    "covered": 27,
+    "total": 27,
+    "basis_points": 10000
+  },
+  "limitations": [
+    "The text scanner recognizes `--` comments, nested `/- -/` comments, and ordinary string literals. It does not expand macros. `lake build` with `warn.sorry` and `warningAsError` is the backstop for an elaborated sorry.",
+    "Axiom dependencies are read by importing cached .olean files in one `lake env lean` process. The specification is not re-elaborated once per claim.",
+    "A formula variable with no assignment does not hold. Witnesses must supply every variable they mention.",
+    "Comparator accounting pairs a constructor or operator with numeric literals on the same Lean line, outside comments and strings. Quantities inside quotation marks do not count as modeled.",
+    "gate combines strict `lake build --wfail`, formalization.yaml validation, and audit. A passing gate with authority Contestable has kernel-checked proofs and an explicit disagreement or dismissal."
+  ],
+  "unknowns": []
+}
