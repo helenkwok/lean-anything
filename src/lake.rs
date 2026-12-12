@@ -237,11 +237,42 @@ pub fn report_from_output(output: &Output) -> BuildReport {
         }
     }
     let exit_code = output.status.code().unwrap_or(1);
+    if !output.status.success() && errors.is_empty() {
+        errors.push(LocatedMessage {
+            file: "lake".to_string(),
+            line: 0,
+            column: 0,
+            severity: "error".to_string(),
+            message: format!(
+                "lake build --wfail exited {exit_code}: {}",
+                output_tail(&text)
+            ),
+        });
+    }
     BuildReport {
         ok: output.status.success() && errors.is_empty(),
         exit_code,
         errors,
         warnings,
+    }
+}
+
+/// Last non-empty lines of a Lake log that did not match `file:line:col`.
+fn output_tail(text: &str) -> String {
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    let start = lines.len().saturating_sub(20);
+    let joined = lines[start..].join("\n");
+    const MAX_CHARS: usize = 1500;
+    let count = joined.chars().count();
+    if joined.is_empty() {
+        "lake produced no output".to_string()
+    } else if count > MAX_CHARS {
+        joined.chars().skip(count - MAX_CHARS).collect()
+    } else {
+        joined
     }
 }
 
@@ -319,5 +350,24 @@ mod tests {
         assert!(report.errors[0].message.contains("sorry"));
         assert!(report.errors[1].message.contains("Unknown constant"));
         assert!(!report.ok);
+        assert!(report
+            .errors
+            .iter()
+            .all(|error| !error.message.contains("exited 1")));
+    }
+
+    #[test]
+    fn nonzero_exit_without_diagnostics_keeps_the_output_tail() {
+        let report = report_from_output(&Output {
+            status: ExitStatusExt::from_raw(1 << 8),
+            stdout: b"info: Building LeanAnything\n".to_vec(),
+            stderr: b"error: build failed\n".to_vec(),
+        });
+        assert!(!report.ok);
+        assert_eq!(report.exit_code, 1);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].message.contains("exited 1"));
+        assert!(report.errors[0].message.contains("error: build failed"));
+        assert!(report.errors[0].message.contains("Building LeanAnything"));
     }
 }

@@ -9,9 +9,11 @@ fn bin() -> Command {
     Command::cargo_bin("lean-anything").expect("binary")
 }
 
-/// The examples and the negative fixture all build `lean/LeanAnything` in that
-/// package's `.lake` directory. Two `gate` processes at once leave a module
-/// unimported (`unknown module prefix`).
+/// `examples/clinic-routing-sla`, `examples/corporate-travel-expense`, and
+/// `fixtures/negative/unfaithful` all require `../../lean/LeanAnything` by path.
+/// Lake writes that package's build into `lean/LeanAnything/.lake`. Two `lake
+/// build` processes at once race there, one exits 1 with no `file:line:col`
+/// diagnostic, and the loser then cannot import its own module.
 static LAKE_BUILD: Mutex<()> = Mutex::new(());
 
 fn run(args: &[&str]) -> std::process::Output {
