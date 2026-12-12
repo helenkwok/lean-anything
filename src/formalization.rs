@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::evidence::sha256_hex;
-use crate::ingest::{ingest_text, normalize_newlines, Manifest};
+use crate::formats::{self, Freshness};
+use crate::ingest::{normalize_newlines, Manifest};
 use crate::kinds::OverrideKind;
 use crate::{FORMALIZATION_SCHEMA, PINNED_TOOLCHAIN, STANDARD_AXIOMS};
 
@@ -207,22 +207,16 @@ pub fn validate_formalization(project: &Path, form: &Formalization) -> Vec<Strin
         ));
         return errors;
     }
-    match (
-        fs::read_to_string(&source_path),
-        fs::read_to_string(&manifest_path),
-    ) {
-        (Ok(source), Ok(manifest_text)) => {
-            let normalized = normalize_newlines(&source);
-            let digest = format!("sha256:{}", sha256_hex(normalized.as_bytes()));
-            match serde_json::from_str::<Manifest>(&manifest_text) {
-                Ok(manifest) => {
-                    if manifest.source_hash != digest {
+    match (fs::read(&source_path), fs::read_to_string(&manifest_path)) {
+        (Ok(source), Ok(manifest_text)) => match serde_json::from_str::<Manifest>(&manifest_text) {
+            Ok(manifest) => match formats::fresh_manifest(&form.source, &source) {
+                Freshness::Parsed(fresh) => {
+                    if manifest.source_hash != fresh.source_hash {
                         errors.push(format!(
-                            "manifest source_hash {} is stale for {} (now {digest}); re-run ingest",
-                            manifest.source_hash, form.source
+                            "manifest source_hash {} is stale for {} (now {}); re-run ingest",
+                            manifest.source_hash, form.source, fresh.source_hash
                         ));
                     }
-                    let fresh = ingest_text(&form.source, &normalized);
                     if fresh.passages != manifest.passages {
                         errors.push(
                             "manifest passages do not match a fresh ingest of the source; re-run ingest"
@@ -230,9 +224,18 @@ pub fn validate_formalization(project: &Path, form: &Formalization) -> Vec<Strin
                         );
                     }
                 }
-                Err(err) => errors.push(format!("manifest is not valid JSON: {err}")),
-            }
-        }
+                Freshness::Binary { source_hash } => {
+                    if manifest.source_hash != source_hash {
+                        errors.push(format!(
+                            "manifest source_hash {} is stale for {} (now {source_hash}); re-run ingest",
+                            manifest.source_hash, form.source
+                        ));
+                    }
+                }
+                Freshness::Invalid(err) => errors.push(err),
+            },
+            Err(err) => errors.push(format!("manifest is not valid JSON: {err}")),
+        },
         (Err(err), _) => errors.push(format!("cannot read source: {err}")),
         (_, Err(err)) => errors.push(format!("cannot read manifest: {err}")),
     }

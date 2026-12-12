@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doclang>
+  <head>
+    <title>Travel Policy</title>
+  </head>
+  <heading>
+    <location value="40"/><location value="60"/><location value="400"/><location value="90"/>
+    Travel Policy
+  </heading>
+  <heading level="2">
+    <location value="40"/><location value="100"/><location value="300"/><location value="130"/>
+    1. Meals
+  </heading>
+  <text>
+    <location value="40"/><location value="140"/><location value="500"/><location value="180"/>
+    Dinner may not exceed 75 dollars, subject to clause 2.
+  </text>
+  <list>
+    <ldiv><marker>•</marker></ldiv>
+    <text>Breakfast is capped at 25 dollars.</text>
+    <ldiv/>
+    Alcohol is prohibited unless the CFO approves.
+  </list>
+  <table>
+    <location value="40"/><location value="200"/><location value="420"/><location value="360"/>
+    <caption>
+      <location value="40"/><location value="180"/><location value="420"/><location value="198"/>
+      Table 1: Daily caps
+    </caption>
+    <ched/>Item<ched/>Cap<nl/>
+    <fcel/>Breakfast<fcel/>25 dollars<nl/>
+    <fcel/>Taxi<fcel/>except 40 dollars<nl/>
+  </table>
+  <formula>
+    <location value="40"/><location value="380"/><location value="400"/><location value="420"/>
+    reimbursement = \min(actual, 75)
+  </formula>
+  <page_break/>
+  <text>
+    <location value="10"/><location value="20"/><location value="30"/><location value="40"/>
+    Page two keeps the same mileage rate of 67 cents.
+  </text>
+  <code>
+    <label value="Python"/>
+    <content>limit = 75</content>
+  </code>
+</doclang>

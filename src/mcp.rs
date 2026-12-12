@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use serde_json::{json, Value};
 
 use crate::commands::{self, App};
+use crate::docling_bridge::IngestOptions;
 use crate::error::{Error, Result};
 use crate::VERSION;
 
@@ -78,7 +79,17 @@ fn call_tool(app: &mut App, params: &Value) -> Result<Value> {
         "ingest" => {
             let source = required_path(&args, "source")?;
             let out = optional_path(&args, "out")?;
-            commands::ingest(&source, out.as_deref())?
+            commands::ingest(
+                &source,
+                out.as_deref(),
+                &IngestOptions {
+                    converter: optional_string(&args, "converter"),
+                    docling_url: optional_string(&args, "docling_url"),
+                    docling_bin: optional_string(&args, "docling_bin"),
+                    docling_to: optional_string(&args, "docling_to"),
+                    cache_dir: optional_path(&args, "cache_dir")?,
+                },
+            )?
         }
         "check" => {
             let path = required_path(&args, "path")?;
@@ -128,11 +139,16 @@ fn tool_specs() -> Vec<Value> {
             },
             "required": ["path", "name"]
         })),
-        tool("ingest", "Parse a Markdown or text source into a content-addressed passage manifest.", json!({
+        tool("ingest", "Parse Markdown, DocLang (.dclg), DoclingDocument JSON, or a raw file via the optional Docling bridge, into a content-addressed passage manifest.", json!({
             "type": "object",
             "properties": {
                 "source": {"type": "string"},
-                "out": {"type": "string"}
+                "out": {"type": "string"},
+                "converter": {"type": "string", "description": "docling to force conversion, or auto"},
+                "docling_url": {"type": "string", "description": "docling-serve base URL"},
+                "docling_bin": {"type": "string", "description": "path to the docling executable"},
+                "docling_to": {"type": "string", "description": "doclang or json"},
+                "cache_dir": {"type": "string", "description": "SHA-256 Docling cache directory"}
             },
             "required": ["source"]
         })),
@@ -190,6 +206,13 @@ fn required_str(args: &Value, key: &str) -> Result<String> {
 
 fn required_path(args: &Value, key: &str) -> Result<PathBuf> {
     Ok(PathBuf::from(required_str(args, key)?))
+}
+
+fn optional_string(args: &Value, key: &str) -> Option<String> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+        .map(str::to_string)
 }
 
 fn optional_path(args: &Value, key: &str) -> Result<Option<PathBuf>> {

@@ -151,14 +151,14 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
             "toolchain": PINNED_TOOLCHAIN,
             "created": created,
         }),
-        vec![ProvenanceSpan {
-            source: opts.path.display().to_string(),
-            passage_id: None,
-            start_line: None,
-            end_line: None,
-            content_hash: String::new(),
-            quote: None,
-        }],
+        vec![ProvenanceSpan::new(
+            opts.path.display().to_string(),
+            None,
+            None,
+            None,
+            String::new(),
+            None,
+        )],
         Coverage::empty(),
         vec![
             "The scaffold does not pass `gate` until a source is ingested and rules with witnesses replace the placeholder module.".to_string(),

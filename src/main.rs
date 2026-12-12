@@ -4,6 +4,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 
 use lean_anything::commands::{self, App};
+use lean_anything::docling_bridge::IngestOptions;
 use lean_anything::mcp;
 
 #[derive(Debug, Parser)]
@@ -32,11 +33,26 @@ enum Commands {
         #[arg(long)]
         force: bool,
     },
-    /// Parse a source document into a passage manifest.
+    /// Parse Markdown, DocLang (`.dclg`), DoclingDocument JSON, or a raw file via Docling.
     Ingest {
         source: PathBuf,
         #[arg(long)]
         out: Option<PathBuf>,
+        /// Force the Docling bridge (`docling`) or leave detection on (`auto`).
+        #[arg(long)]
+        converter: Option<String>,
+        /// docling-serve base URL. Overrides `LEAN_ANYTHING_DOCLING_URL`.
+        #[arg(long)]
+        docling_url: Option<String>,
+        /// `docling` executable. Overrides `LEAN_ANYTHING_DOCLING_BIN`.
+        #[arg(long)]
+        docling_bin: Option<PathBuf>,
+        /// Artifact Docling should write: `doclang` (default) or `json`.
+        #[arg(long, value_name = "doclang|json")]
+        docling_to: Option<String>,
+        /// SHA-256 cache directory. Defaults to `.lean-anything/cache/docling`.
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
     },
     /// Elaborate a Lean file or project.
     Check {
@@ -107,7 +123,25 @@ fn dispatch(cli: Cli) -> lean_anything::error::Result<Option<commands::ToolOutpu
             lean_lib.as_deref(),
             force,
         )?)),
-        Commands::Ingest { source, out } => Ok(Some(commands::ingest(&source, out.as_deref())?)),
+        Commands::Ingest {
+            source,
+            out,
+            converter,
+            docling_url,
+            docling_bin,
+            docling_to,
+            cache_dir,
+        } => Ok(Some(commands::ingest(
+            &source,
+            out.as_deref(),
+            &IngestOptions {
+                converter,
+                docling_url,
+                docling_bin: docling_bin.map(|path| path.display().to_string()),
+                docling_to,
+                cache_dir,
+            },
+        )?)),
         Commands::Check { path, project } => {
             Ok(Some(commands::check(&mut app, &path, project.as_deref())?))
         }

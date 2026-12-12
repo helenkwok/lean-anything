@@ -537,24 +537,29 @@ fn provenance_for(
 ) -> Vec<ProvenanceSpan> {
     let mut spans = Vec::new();
     if let Some(manifest) = manifest {
-        spans.push(ProvenanceSpan {
-            source: project.join(&manifest.source).display().to_string(),
-            passage_id: None,
-            start_line: None,
-            end_line: None,
-            content_hash: manifest.source_hash.clone(),
-            quote: None,
-        });
+        spans.push(ProvenanceSpan::new(
+            project.join(&manifest.source).display().to_string(),
+            None,
+            None,
+            None,
+            manifest.source_hash.clone(),
+            None,
+        ));
         for passage in &manifest.passages {
             if passage.normative {
-                spans.push(ProvenanceSpan {
-                    source: manifest.source.clone(),
-                    passage_id: Some(passage.id.clone()),
-                    start_line: Some(passage.start_line),
-                    end_line: Some(passage.end_line),
-                    content_hash: passage.content_hash.clone(),
-                    quote: None,
-                });
+                let mut span = ProvenanceSpan::new(
+                    manifest.source.clone(),
+                    Some(passage.id.clone()),
+                    Some(passage.start_line),
+                    Some(passage.end_line),
+                    passage.content_hash.clone(),
+                    None,
+                );
+                span.pages.clone_from(&passage.pages);
+                span.bbox.clone_from(&passage.bbox);
+                span.row = passage.row;
+                span.col = passage.col;
+                spans.push(span);
             }
         }
     }

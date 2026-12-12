@@ -4,10 +4,11 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 
 use crate::audit::audit_project;
+use crate::docling_bridge::{self, BridgeError, IngestOptions};
 use crate::error::{Error, Result};
-use crate::evidence::{file_provenance, Authority, Coverage, Evidence, Status};
+use crate::evidence::{file_provenance, Authority, Coverage, Evidence, ProvenanceSpan, Status};
 use crate::formalization::{load_formalization, validate_formalization};
-use crate::ingest::ingest_text;
+use crate::ingest::Manifest;
 use crate::init::{self, InitOptions};
 use crate::lake::{find_project, lake_build, lake_env_lean, report_from_output, BuildReport};
 use crate::lean_lsp::{Diagnostic, GoalState, HoverState, LeanSessions};
@@ -35,34 +36,79 @@ impl Default for App {
     }
 }
 
-pub fn ingest(source: &Path, out: Option<&Path>) -> Result<ToolOutput> {
-    let bytes = fs::read(source)?;
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    let name = source.display().to_string();
-    let manifest = ingest_text(&name, &text);
+pub fn ingest(source: &Path, out: Option<&Path>, options: &IngestOptions) -> Result<ToolOutput> {
+    let prepared = match docling_bridge::prepare(source, options) {
+        Ok(prepared) => prepared,
+        Err(BridgeError::Unavailable(message)) => {
+            let bytes = fs::read(source).unwrap_or_default();
+            return Ok(finish(Evidence::draft(
+                "ingest",
+                &source.display().to_string(),
+                Status::Unknown,
+                Authority::ExecutableCheck,
+                json!({"error": message, "format": "needs_docling"}),
+                vec![file_provenance(source, &bytes)],
+                Coverage::empty(),
+                vec![
+                    message.clone(),
+                    "Docling is optional. The lean-anything binary does not embed Python, PDF, or OCR parsers.".to_string(),
+                ],
+                vec![message],
+            )));
+        }
+        Err(BridgeError::Message(message)) => return Err(Error::message(message)),
+    };
     if let Some(path) = out {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(path, serde_json::to_string_pretty(&manifest)? + "\n")?;
+        fs::write(
+            path,
+            serde_json::to_string_pretty(&prepared.manifest)? + "\n",
+        )?;
     }
-    let normative = manifest
+    let bytes = fs::read(source).unwrap_or_default();
+    let normative = prepared
+        .manifest
         .passages
         .iter()
         .filter(|passage| passage.normative)
         .count();
     let evidence = Evidence::draft(
         "ingest",
-        &name,
+        &source.display().to_string(),
         Status::Pass,
         Authority::ExecutableCheck,
-        serde_json::to_value(&manifest)?,
-        vec![file_provenance(source, &bytes)],
-        Coverage::new(normative as u64, manifest.passages.len() as u64),
-        vec!["Ingest is deterministic and does not interpret normative force beyond keyword, quantity, comparator, and override scans.".to_string()],
+        serde_json::to_value(&prepared.manifest)?,
+        provenance_spans(source, &bytes, &prepared.manifest),
+        Coverage::new(normative as u64, prepared.manifest.passages.len() as u64),
+        prepared.limitations,
         Vec::new(),
     );
     Ok(finish(evidence))
+}
+
+fn provenance_spans(source: &Path, bytes: &[u8], manifest: &Manifest) -> Vec<ProvenanceSpan> {
+    let mut spans = vec![file_provenance(source, bytes)];
+    for passage in &manifest.passages {
+        if passage.bbox.is_none() && passage.pages.is_empty() && passage.row.is_none() {
+            continue;
+        }
+        let mut span = ProvenanceSpan::new(
+            manifest.source.clone(),
+            Some(passage.id.clone()),
+            Some(passage.start_line),
+            Some(passage.end_line),
+            passage.content_hash.clone(),
+            None,
+        );
+        span.pages.clone_from(&passage.pages);
+        span.bbox.clone_from(&passage.bbox);
+        span.row = passage.row;
+        span.col = passage.col;
+        spans.push(span);
+    }
+    spans
 }
 
 pub fn init_project(

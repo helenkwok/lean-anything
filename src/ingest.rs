@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -5,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::evidence::sha256_hex;
 use crate::kinds::{canonical_number, ComparatorKind, OverrideKind};
+use crate::location::BBox;
 use crate::MANIFEST_SCHEMA;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,6 +15,19 @@ pub enum PassageKind {
     Section,
     Clause,
     Paragraph,
+    Heading,
+    ListItem,
+    Table,
+    TableCell,
+    Formula,
+    Code,
+    Caption,
+    Picture,
+    Footnote,
+    PageHeader,
+    PageFooter,
+    Key,
+    Value,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +85,27 @@ pub struct Passage {
     pub overrides: Vec<ExtractedOverride>,
     pub cross_refs: Vec<CrossRef>,
     pub normative: bool,
+    /// Heading titles from the document root down to this passage.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub section_path: Vec<String>,
+    /// 1-based pages. Empty for Markdown, which has no page model.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bbox: Option<BBox>,
+    /// 0-based table row for `table_cell` passages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row: Option<u32>,
+    /// 0-based table column for `table_cell` passages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub col: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_span: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub col_span: Option<u32>,
+    /// Raw formula text (DocLang body or Docling `orig`) when `kind` is `formula`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub formula: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,6 +115,23 @@ pub struct Manifest {
     pub source_hash: String,
     pub title: Option<String>,
     pub passages: Vec<Passage>,
+    /// `doclang` or `docling_document`. Absent for Markdown and plain text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
+    /// Set when a Docling CLI or docling-serve conversion produced this manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversion: Option<ConversionRecord>,
+}
+
+/// How an external Docling conversion was obtained. Absent on native ingests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConversionRecord {
+    pub tool: String,
+    pub backend: String,
+    /// `hit` when the SHA-256 cache supplied the artifact, otherwise `miss`.
+    pub cache: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact: Option<String>,
 }
 
 struct Frame {
@@ -373,10 +426,12 @@ pub fn ingest_text(source_name: &str, original: &str) -> Manifest {
         source_hash,
         title,
         passages,
+        format: None,
+        conversion: None,
     }
 }
 
-fn unique_id(base: &str, passages: &[Passage]) -> String {
+pub(crate) fn unique_id(base: &str, passages: &[Passage]) -> String {
     if passages.iter().all(|passage| passage.id != base) {
         return base.to_string();
     }
@@ -416,13 +471,13 @@ fn make_passage(
     }
     for (offset, line) in text.split('\n').enumerate() {
         let line_no = start_line + u32::try_from(offset).unwrap_or(0);
-        let heading_line = matches!(kind, PassageKind::Section);
+        let heading_line = counts_heading_numbers(kind);
         numbers.extend(extract_numbers(line, line_no, heading_line));
         comparators.extend(extract_comparators(line, line_no));
         overrides.extend(extract_overrides(line, line_no));
         cross_refs.extend(extract_cross_refs(line, line_no));
     }
-    let normative = !matches!(kind, PassageKind::Section)
+    let normative = normative_kind(kind)
         && (is_normative(&text)
             || numbers
                 .iter()
@@ -443,6 +498,182 @@ fn make_passage(
         overrides,
         cross_refs,
         normative,
+        section_path: Vec::new(),
+        pages: Vec::new(),
+        bbox: None,
+        row: None,
+        col: None,
+        row_span: None,
+        col_span: None,
+        formula: None,
+    }
+}
+
+pub(crate) struct PassageDraft {
+    pub id: String,
+    pub parent: Option<String>,
+    pub heading: Option<String>,
+    pub kind: PassageKind,
+    pub level: u32,
+    pub text: String,
+    pub start_line: u32,
+    pub end_line: u32,
+    pub section_path: Vec<String>,
+    pub pages: Vec<u32>,
+    pub bbox: Option<BBox>,
+    pub row: Option<u32>,
+    pub col: Option<u32>,
+    pub row_span: Option<u32>,
+    pub col_span: Option<u32>,
+    pub formula: Option<String>,
+    /// When set, accounting scans this string instead of `text`.
+    pub account_text: Option<String>,
+}
+
+pub(crate) fn build_passage(draft: PassageDraft) -> Passage {
+    let mut account = draft
+        .account_text
+        .clone()
+        .unwrap_or_else(|| draft.text.clone());
+    if let Some(formula) = &draft.formula {
+        if !formula.is_empty() && !account.contains(formula.as_str()) {
+            if !account.is_empty() {
+                account.push('\n');
+            }
+            account.push_str(formula);
+        }
+    }
+    let mut passage = make_passage(
+        draft.id,
+        draft.parent,
+        draft.heading,
+        draft.kind,
+        draft.level,
+        account,
+        draft.start_line,
+        draft.end_line,
+        None,
+    );
+    let content_hash = format!("sha256:{}", sha256_hex(draft.text.as_bytes()));
+    passage.text = draft.text;
+    passage.content_hash = content_hash;
+    passage.section_path = draft.section_path;
+    passage.pages = draft.pages;
+    passage.bbox = draft.bbox;
+    passage.row = draft.row;
+    passage.col = draft.col;
+    passage.row_span = draft.row_span;
+    passage.col_span = draft.col_span;
+    passage.formula = draft.formula;
+    if passage.numbers.is_empty() && !normative_kind(passage.kind) {
+        passage.normative = false;
+    }
+    passage
+}
+
+fn counts_heading_numbers(kind: PassageKind) -> bool {
+    match kind {
+        PassageKind::Section | PassageKind::Heading => true,
+        PassageKind::Clause
+        | PassageKind::Paragraph
+        | PassageKind::ListItem
+        | PassageKind::Table
+        | PassageKind::TableCell
+        | PassageKind::Formula
+        | PassageKind::Code
+        | PassageKind::Caption
+        | PassageKind::Picture
+        | PassageKind::Footnote
+        | PassageKind::PageHeader
+        | PassageKind::PageFooter
+        | PassageKind::Key
+        | PassageKind::Value => false,
+    }
+}
+
+fn normative_kind(kind: PassageKind) -> bool {
+    match kind {
+        PassageKind::Section
+        | PassageKind::Heading
+        | PassageKind::Table
+        | PassageKind::Picture
+        | PassageKind::PageHeader
+        | PassageKind::PageFooter => false,
+        PassageKind::Clause
+        | PassageKind::Paragraph
+        | PassageKind::ListItem
+        | PassageKind::TableCell
+        | PassageKind::Formula
+        | PassageKind::Code
+        | PassageKind::Caption
+        | PassageKind::Footnote
+        | PassageKind::Key
+        | PassageKind::Value => true,
+    }
+}
+
+struct IdFrame {
+    level: u32,
+    id: String,
+    path: Vec<String>,
+    seq: BTreeMap<String, u32>,
+}
+
+pub(crate) struct IdStack {
+    frames: Vec<IdFrame>,
+}
+
+impl IdStack {
+    pub(crate) fn new() -> Self {
+        Self {
+            frames: vec![IdFrame {
+                level: 0,
+                id: "doc".to_string(),
+                path: Vec::new(),
+                seq: BTreeMap::new(),
+            }],
+        }
+    }
+
+    pub(crate) fn path(&self) -> Vec<String> {
+        self.frames
+            .last()
+            .map(|frame| frame.path.clone())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn alloc(&mut self, prefix: &str, passages: &[Passage]) -> (String, String) {
+        let frame = self.frames.last_mut().expect("root frame");
+        let next = frame.seq.entry(prefix.to_string()).or_insert(1);
+        let index = *next;
+        *next += 1;
+        let parent = frame.id.clone();
+        let id = unique_id(&format!("{parent}/{prefix}-{index}"), passages);
+        (id, parent)
+    }
+
+    /// Pop peer headings, allocate `h-N` under the parent, and push this heading.
+    pub(crate) fn open_heading(
+        &mut self,
+        level: u32,
+        title: &str,
+        passages: &[Passage],
+    ) -> (String, String, Vec<String>) {
+        let level = level.max(1);
+        while self.frames.len() > 1 && self.frames.last().is_some_and(|frame| frame.level >= level)
+        {
+            self.frames.pop();
+        }
+        let (id, parent) = self.alloc("h", passages);
+        let mut path = self.path();
+        path.push(title.to_string());
+        self.frames.push(IdFrame {
+            level,
+            id: id.clone(),
+            path,
+            seq: BTreeMap::new(),
+        });
+        (id, parent, self.path())
     }
 }
 
@@ -719,6 +950,34 @@ mod tests {
             .numbers
             .iter()
             .all(|number| number.role == super::NumberRole::Structural));
+    }
+
+    #[test]
+    fn markdown_manifest_omits_doclang_fields_and_matches_the_example() {
+        let text = "# Policy\n\n## 1. Fees\n\n1.1 The filing fee is 25 dollars.\n";
+        let manifest = ingest_text("policy.md", text);
+        let json = serde_json::to_value(&manifest).expect("json");
+        let encoded = json.to_string();
+        assert!(!encoded.contains("section_path"));
+        assert!(!encoded.contains("bbox"));
+        assert!(!encoded.contains("\"pages\""));
+        assert!(json.get("format").is_none());
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let source = std::fs::read_to_string(
+            root.join("examples/corporate-travel-expense/sources/policy.md"),
+        )
+        .expect("policy");
+        let committed: super::Manifest = serde_json::from_str(
+            &std::fs::read_to_string(
+                root.join("examples/corporate-travel-expense/ingest/manifest.json"),
+            )
+            .expect("manifest"),
+        )
+        .expect("committed manifest");
+        let fresh = ingest_text("sources/policy.md", &source);
+        assert_eq!(fresh.source_hash, committed.source_hash);
+        assert_eq!(fresh.title, committed.title);
+        assert_eq!(fresh.passages, committed.passages);
     }
 
     #[test]
