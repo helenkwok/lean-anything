@@ -31,6 +31,9 @@ enum Commands {
         lean_lib: Option<PathBuf>,
         #[arg(long)]
         force: bool,
+        /// `core` (default, no Mathlib) or `mathlib`.
+        #[arg(long, default_value = "core")]
+        profile: String,
     },
     /// Parse a source document into a passage manifest.
     Ingest {
@@ -101,11 +104,13 @@ fn dispatch(cli: Cli) -> lean_anything::error::Result<Option<commands::ToolOutpu
             name,
             lean_lib,
             force,
+            profile,
         } => Ok(Some(commands::init_project(
             &path,
             &name,
             lean_lib.as_deref(),
             force,
+            &profile,
         )?)),
         Commands::Ingest { source, out } => Ok(Some(commands::ingest(&source, out.as_deref())?)),
         Commands::Check { path, project } => {

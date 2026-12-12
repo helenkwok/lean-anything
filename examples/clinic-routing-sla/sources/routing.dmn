@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20240513/MODEL/"
+             id="clinic-routing"
+             name="Clinic routing and SLA"
+             namespace="https://example.com/clinic-routing">
+  <decision id="route-and-sla" name="Route and SLA">
+    <description>Premium patients with acuity below 2 are covered by no rule.</description>
+    <decisionTable id="route-table" hitPolicy="UNIQUE">
+      <input id="in-acuity" label="Acuity">
+        <inputExpression id="ex-acuity" typeRef="number">
+          <text>acuity</text>
+        </inputExpression>
+      </input>
+      <input id="in-premium" label="Premium">
+        <inputExpression id="ex-premium" typeRef="boolean">
+          <text>premium</text>
+        </inputExpression>
+      </input>
+      <output id="out-queue" label="Queue" name="queue" typeRef="string"/>
+      <output id="out-target" label="Target minutes" name="targetMinutes" typeRef="number"/>
+      <rule id="r-resus">
+        <inputEntry id="r-resus-acuity">
+          <text>&gt;= 5</text>
+        </inputEntry>
+        <inputEntry id="r-resus-premium">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="r-resus-queue">
+          <text>"resus"</text>
+        </outputEntry>
+        <outputEntry id="r-resus-target">
+          <text>10</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Acuity at or above the resuscitation threshold is the resus queue.</text>
+        </annotationEntry>
+      </rule>
+      <rule id="r-premium">
+        <inputEntry id="r-premium-acuity">
+          <text>&gt;= 4</text>
+        </inputEntry>
+        <inputEntry id="r-premium-premium">
+          <text>true</text>
+        </inputEntry>
+        <outputEntry id="r-premium-queue">
+          <text>"acute"</text>
+        </outputEntry>
+        <outputEntry id="r-premium-target">
+          <text>15</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>A premium patient at or above the acute threshold uses the shorter acute target.</text>
+        </annotationEntry>
+      </rule>
+      <rule id="r-acute">
+        <inputEntry id="r-acute-acuity">
+          <text>[4..5)</text>
+        </inputEntry>
+        <inputEntry id="r-acute-premium">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="r-acute-queue">
+          <text>"acute"</text>
+        </outputEntry>
+        <outputEntry id="r-acute-target">
+          <text>30</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>A non-premium patient in the acute band uses the longer acute target.</text>
+        </annotationEntry>
+      </rule>
+      <rule id="r-fast">
+        <inputEntry id="r-fast-acuity">
+          <text>[2..4)</text>
+        </inputEntry>
+        <inputEntry id="r-fast-premium">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="r-fast-queue">
+          <text>"fasttrack"</text>
+        </outputEntry>
+        <outputEntry id="r-fast-target">
+          <text>45</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Acuity in the fast-track band uses the fast-track queue.</text>
+        </annotationEntry>
+      </rule>
+      <rule id="r-standard">
+        <inputEntry id="r-standard-acuity">
+          <text>&lt; 2</text>
+        </inputEntry>
+        <inputEntry id="r-standard-premium">
+          <text>false</text>
+        </inputEntry>
+        <outputEntry id="r-standard-queue">
+          <text>"standard"</text>
+        </outputEntry>
+        <outputEntry id="r-standard-target">
+          <text>60</text>
+        </outputEntry>
+        <annotationEntry>
+          <text>Acuity below the fast-track band without premium status uses the standard queue.</text>
+        </annotationEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -7,7 +7,7 @@ use crate::audit::audit_project;
 use crate::error::{Error, Result};
 use crate::evidence::{file_provenance, Authority, Coverage, Evidence, Status};
 use crate::formalization::{load_formalization, validate_formalization};
-use crate::ingest::ingest_text;
+use crate::ingest::ingest_source;
 use crate::init::{self, InitOptions};
 use crate::lake::{find_project, lake_build, lake_env_lean, report_from_output, BuildReport};
 use crate::lean_lsp::{Diagnostic, GoalState, HoverState, LeanSessions};
@@ -39,7 +39,7 @@ pub fn ingest(source: &Path, out: Option<&Path>) -> Result<ToolOutput> {
     let bytes = fs::read(source)?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
     let name = source.display().to_string();
-    let manifest = ingest_text(&name, &text);
+    let manifest = ingest_source(&name, &text)?;
     if let Some(path) = out {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
@@ -70,12 +70,14 @@ pub fn init_project(
     name: &str,
     lean_lib: Option<&Path>,
     force: bool,
+    profile: &str,
 ) -> Result<ToolOutput> {
     let evidence = init::scaffold(InitOptions {
         path,
         name,
         lean_lib,
         force,
+        profile,
     })?;
     Ok(finish(evidence))
 }

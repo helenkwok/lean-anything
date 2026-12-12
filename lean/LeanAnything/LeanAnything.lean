@@ -6,4 +6,5 @@ import LeanAnything.Source
 import LeanAnything.Amount
 import LeanAnything.Deontic
 import LeanAnything.Formula
+import LeanAnything.Dmn
 import LeanAnything.Verify

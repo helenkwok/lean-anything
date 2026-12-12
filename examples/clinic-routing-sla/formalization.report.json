@@ -1,0 +1,202 @@
+{
+  "id": "sha256:dd4b22d10cca7628e2f915ac0362a362d36435ecde2875a6c421e5fc2e4f9a0d",
+  "schema": "lean-anything.evidence/v0.1",
+  "tool": "gate",
+  "subject": "examples/clinic-routing-sla",
+  "status": "pass",
+  "authority": "KernelProved",
+  "result": {
+    "audit": {
+      "admit": [],
+      "axiom_dependencies": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.acuteWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.fastWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.premiumLowGap"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.premiumResusOverlap"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.premiumWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.resusWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.routeBoundaries"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.routeDecisionWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "ClinicRouting.standardWitness"
+        }
+      ],
+      "boundary_suites": [
+        "ClinicRouting.routeBoundaries"
+      ],
+      "conflicts": [
+        "ClinicRouting.premiumResusOverlap"
+      ],
+      "contestable": [],
+      "counterexamples": [],
+      "custom_axioms": [],
+      "dismissed": [],
+      "expectation_failures": [],
+      "failures": [],
+      "gaps": [
+        "ClinicRouting.premiumLowGap"
+      ],
+      "missing_witnesses": [],
+      "model_only_quantities": [
+        "1",
+        "3",
+        "6"
+      ],
+      "nonstandard_axioms": [],
+      "rules": [
+        "route-and-sla",
+        "r-resus",
+        "r-premium",
+        "r-acute",
+        "r-fast",
+        "r-standard"
+      ],
+      "sorry": [],
+      "traceability_failures": [],
+      "unaccounted_comparators": [],
+      "unaccounted_overrides": [],
+      "unaccounted_quantities": [],
+      "uncited_passages": [],
+      "unknowns": [],
+      "vacuous": [],
+      "witnesses": [
+        "route-and-sla",
+        "r-resus",
+        "r-premium",
+        "r-acute",
+        "r-fast",
+        "r-standard"
+      ]
+    },
+    "build": {
+      "errors": [],
+      "exit_code": 0,
+      "ok": true,
+      "warnings": []
+    },
+    "failures": [],
+    "yaml_errors": []
+  },
+  "provenance": [
+    {
+      "source": "examples/clinic-routing-sla/sources/routing.dmn",
+      "content_hash": "sha256:2e23ccba49e9b9b00d3fae80dbe21133bdd8340151573561acc35b3d25e99510"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla",
+      "start_line": 6,
+      "end_line": 107,
+      "content_hash": "sha256:819c44c5a02347f5031fb114c3fd0c8fc80bec6e71202027a3678b4857d44dda"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla/rule/r-resus",
+      "start_line": 21,
+      "end_line": 37,
+      "content_hash": "sha256:44f931676f5a50b676f31bad3a17f4df7750942b5d796bb910d28e7866bcddc4"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla/rule/r-premium",
+      "start_line": 38,
+      "end_line": 54,
+      "content_hash": "sha256:06f35e6c46548f32f2249dbe2eb652ad61a9512b1577e7d3abd25bc6fa37e9d3"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla/rule/r-acute",
+      "start_line": 55,
+      "end_line": 71,
+      "content_hash": "sha256:10e950ff06ed038a8deb05a5543a7446a09f3d8fb41d1580c7f73d31adf1ec76"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla/rule/r-fast",
+      "start_line": 72,
+      "end_line": 88,
+      "content_hash": "sha256:93c148254697411eba57dda14d9c9faabe467875518ecaf59108ce9e9bf15901"
+    },
+    {
+      "source": "sources/routing.dmn",
+      "passage_id": "dmn/route-and-sla/rule/r-standard",
+      "start_line": 89,
+      "end_line": 105,
+      "content_hash": "sha256:ab519feb78e915b7df97b539e6fa4e4e51df99785f274ca917c170a238e7937f"
+    }
+  ],
+  "coverage": {
+    "covered": 6,
+    "total": 6,
+    "basis_points": 10000
+  },
+  "limitations": [
+    "The text scanner recognizes `--` comments, nested `/- -/` comments, and ordinary string literals. It does not expand macros. `lake build` with `warn.sorry` and `warningAsError` is the backstop for an elaborated sorry.",
+    "Axiom dependencies are read by importing cached .olean files in one `lake env lean` process. The specification is not re-elaborated once per claim.",
+    "A formula variable with no assignment does not hold. Witnesses must supply every variable they mention.",
+    "Comparator accounting pairs a constructor or operator with numeric literals on the same Lean line, outside comments and strings. Quantities inside quotation marks do not count as modeled.",
+    "gate combines strict `lake build --wfail`, formalization.yaml validation, and audit. A passing gate with authority Contestable has kernel-checked proofs and an explicit disagreement or dismissal."
+  ],
+  "unknowns": []
+}

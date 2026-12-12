@@ -5,9 +5,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::evidence::sha256_hex;
-use crate::ingest::{ingest_text, normalize_newlines, Manifest};
+use crate::ingest::{ingest_source, normalize_newlines, Manifest};
 use crate::kinds::OverrideKind;
-use crate::{FORMALIZATION_SCHEMA, PINNED_TOOLCHAIN, STANDARD_AXIOMS};
+use crate::{
+    FORMALIZATION_SCHEMA, MATHLIB_REV, PINNED_TOOLCHAIN, PROFILE_CORE, PROFILE_MATHLIB,
+    STANDARD_AXIOMS,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -111,7 +114,7 @@ pub struct Formalization {
 }
 
 fn default_profile() -> String {
-    "core".to_string()
+    PROFILE_CORE.to_string()
 }
 
 impl Formalization {
@@ -185,6 +188,36 @@ pub fn validate_formalization(project: &Path, form: &Formalization) -> Vec<Strin
             form.toolchain.trim()
         ));
     }
+    match form.profile.as_str() {
+        PROFILE_CORE | PROFILE_MATHLIB => {}
+        other => errors.push(format!(
+            "profile `{other}` is not `{PROFILE_CORE}` or `{PROFILE_MATHLIB}`"
+        )),
+    }
+    match fs::read_to_string(project.join("lakefile.toml")) {
+        Ok(lakefile) => {
+            let requires = lakefile_requires_mathlib(&lakefile);
+            let pins_rev = uncommented_contains(&lakefile, &format!("rev = \"{MATHLIB_REV}\""));
+            if form.profile == PROFILE_MATHLIB {
+                if !requires {
+                    errors.push(
+                        "mathlib profile requires a lakefile.toml `mathlib` requirement"
+                            .to_string(),
+                    );
+                }
+                if !pins_rev {
+                    errors.push(format!(
+                        "mathlib profile must pin `rev = \"{MATHLIB_REV}\"` in lakefile.toml"
+                    ));
+                }
+            } else if form.profile == PROFILE_CORE && requires {
+                errors.push(
+                    "core profile must not require mathlib; pass --profile mathlib".to_string(),
+                );
+            }
+        }
+        Err(err) => errors.push(format!("cannot read lakefile.toml: {err}")),
+    }
     for module in &form.modules {
         let file = project.join(format!("{module}.lean"));
         if !file.is_file() {
@@ -222,12 +255,18 @@ pub fn validate_formalization(project: &Path, form: &Formalization) -> Vec<Strin
                             manifest.source_hash, form.source
                         ));
                     }
-                    let fresh = ingest_text(&form.source, &normalized);
-                    if fresh.passages != manifest.passages {
-                        errors.push(
-                            "manifest passages do not match a fresh ingest of the source; re-run ingest"
-                                .to_string(),
-                        );
+                    match ingest_source(&form.source, &normalized) {
+                        Ok(fresh) => {
+                            if fresh.passages != manifest.passages
+                                || fresh.decisions != manifest.decisions
+                            {
+                                errors.push(
+                                    "manifest passages do not match a fresh ingest of the source; re-run ingest"
+                                        .to_string(),
+                                );
+                            }
+                        }
+                        Err(err) => errors.push(format!("fresh ingest failed: {err}")),
                     }
                 }
                 Err(err) => errors.push(format!("manifest is not valid JSON: {err}")),
@@ -261,14 +300,44 @@ pub fn write_formalization(path: &Path, form: &Formalization) -> Result<()> {
     Ok(())
 }
 
-pub fn fresh_formalization(name: &str, module: &str) -> Formalization {
+pub fn lakefile_requires_mathlib(text: &str) -> bool {
+    let mut in_require = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('#') {
+            continue;
+        }
+        if trimmed == "[[require]]" {
+            in_require = true;
+            continue;
+        }
+        if trimmed.starts_with('[') {
+            in_require = false;
+        }
+        if in_require && trimmed.replace(' ', "") == "name=\"mathlib\"" {
+            return true;
+        }
+    }
+    false
+}
+
+fn uncommented_contains(text: &str, needle: &str) -> bool {
+    text.lines().any(|line| {
+        let trimmed = line.trim();
+        !trimmed.starts_with('#') && trimmed.contains(needle)
+    })
+}
+
+pub fn fresh_formalization(name: &str, module: &str, profile: &str) -> Formalization {
     Formalization {
         schema: FORMALIZATION_SCHEMA.to_string(),
         name: name.to_string(),
-        description: Some("Scaffold created by lean-anything init. Replace sources/document.md and the Lean module before gating.".to_string()),
+        description: Some(format!(
+            "Scaffold created by lean-anything init with the {profile} profile. Replace sources/document.md and the Lean module before gating."
+        )),
         source: "sources/document.md".to_string(),
         manifest: "ingest/manifest.json".to_string(),
-        profile: "core".to_string(),
+        profile: profile.to_string(),
         toolchain: PINNED_TOOLCHAIN.to_string(),
         modules: vec![module.to_string()],
         expectations: Expectations::default(),

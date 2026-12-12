@@ -1,0 +1,644 @@
+{
+  "schema": "lean-anything.ingest/v0.1",
+  "source": "sources/routing.dmn",
+  "source_hash": "sha256:2e23ccba49e9b9b00d3fae80dbe21133bdd8340151573561acc35b3d25e99510",
+  "title": "Clinic routing and SLA",
+  "passages": [
+    {
+      "id": "dmn/route-and-sla",
+      "parent": null,
+      "heading": "Route and SLA",
+      "kind": "section",
+      "level": 1,
+      "text": "Decision route-and-sla \"Route and SLA\" hitPolicy UNIQUE.\nPremium patients with acuity below 2 are covered by no rule.",
+      "content_hash": "sha256:819c44c5a02347f5031fb114c3fd0c8fc80bec6e71202027a3678b4857d44dda",
+      "start_line": 6,
+      "end_line": 107,
+      "numbers": [],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "dmn/route-and-sla/rule/r-resus",
+      "parent": "dmn/route-and-sla",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "r-resus: >= 5 | - => \"resus\" | 10\nAcuity at or above the resuscitation threshold is the resus queue.",
+      "content_hash": "sha256:44f931676f5a50b676f31bad3a17f4df7750942b5d796bb910d28e7866bcddc4",
+      "start_line": 21,
+      "end_line": 37,
+      "numbers": [
+        {
+          "raw": "5",
+          "canonical": "5",
+          "role": "quantity",
+          "line": 22
+        },
+        {
+          "raw": "10",
+          "canonical": "10",
+          "role": "quantity",
+          "line": 31
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "ge",
+          "raw": "5",
+          "value": "5",
+          "line": 22
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "dmn/route-and-sla/rule/r-premium",
+      "parent": "dmn/route-and-sla",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "r-premium: >= 4 | true => \"acute\" | 15\nA premium patient at or above the acute threshold uses the shorter acute target.",
+      "content_hash": "sha256:06f35e6c46548f32f2249dbe2eb652ad61a9512b1577e7d3abd25bc6fa37e9d3",
+      "start_line": 38,
+      "end_line": 54,
+      "numbers": [
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "quantity",
+          "line": 39
+        },
+        {
+          "raw": "15",
+          "canonical": "15",
+          "role": "quantity",
+          "line": 48
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "ge",
+          "raw": "4",
+          "value": "4",
+          "line": 39
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "dmn/route-and-sla/rule/r-acute",
+      "parent": "dmn/route-and-sla",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "r-acute: [4..5) | false => \"acute\" | 30\nA non-premium patient in the acute band uses the longer acute target.",
+      "content_hash": "sha256:10e950ff06ed038a8deb05a5543a7446a09f3d8fb41d1580c7f73d31adf1ec76",
+      "start_line": 55,
+      "end_line": 71,
+      "numbers": [
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "quantity",
+          "line": 56
+        },
+        {
+          "raw": "5",
+          "canonical": "5",
+          "role": "quantity",
+          "line": 56
+        },
+        {
+          "raw": "30",
+          "canonical": "30",
+          "role": "quantity",
+          "line": 65
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "ge",
+          "raw": "4",
+          "value": "4",
+          "line": 56
+        },
+        {
+          "kind": "lt",
+          "raw": "5",
+          "value": "5",
+          "line": 56
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "dmn/route-and-sla/rule/r-fast",
+      "parent": "dmn/route-and-sla",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "r-fast: [2..4) | - => \"fasttrack\" | 45\nAcuity in the fast-track band uses the fast-track queue.",
+      "content_hash": "sha256:93c148254697411eba57dda14d9c9faabe467875518ecaf59108ce9e9bf15901",
+      "start_line": 72,
+      "end_line": 88,
+      "numbers": [
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "quantity",
+          "line": 73
+        },
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "quantity",
+          "line": 73
+        },
+        {
+          "raw": "45",
+          "canonical": "45",
+          "role": "quantity",
+          "line": 82
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "ge",
+          "raw": "2",
+          "value": "2",
+          "line": 73
+        },
+        {
+          "kind": "lt",
+          "raw": "4",
+          "value": "4",
+          "line": 73
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "dmn/route-and-sla/rule/r-standard",
+      "parent": "dmn/route-and-sla",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "r-standard: < 2 | false => \"standard\" | 60\nAcuity below the fast-track band without premium status uses the standard queue.",
+      "content_hash": "sha256:ab519feb78e915b7df97b539e6fa4e4e51df99785f274ca917c170a238e7937f",
+      "start_line": 89,
+      "end_line": 105,
+      "numbers": [
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "quantity",
+          "line": 90
+        },
+        {
+          "raw": "60",
+          "canonical": "60",
+          "role": "quantity",
+          "line": 99
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "lt",
+          "raw": "2",
+          "value": "2",
+          "line": 90
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    }
+  ],
+  "decisions": [
+    {
+      "id": "route-and-sla",
+      "name": "Route and SLA",
+      "description": "Premium patients with acuity below 2 are covered by no rule.",
+      "span": {
+        "start_line": 6,
+        "end_line": 107,
+        "sha256": "7bf2a88b73050b6246df28b23df3c535606d1b9b679fb29f62e7126923476d37"
+      },
+      "table": {
+        "id": "route-table",
+        "hit_policy": "UNIQUE",
+        "inputs": [
+          {
+            "id": "in-acuity",
+            "label": "Acuity",
+            "name": "acuity",
+            "type_ref": "number",
+            "span": {
+              "start_line": 9,
+              "end_line": 13,
+              "sha256": "0764c3163565dc005622e53a223617e4fb1a186b72e3b5386d2bd56e25513a25"
+            }
+          },
+          {
+            "id": "in-premium",
+            "label": "Premium",
+            "name": "premium",
+            "type_ref": "boolean",
+            "span": {
+              "start_line": 14,
+              "end_line": 18,
+              "sha256": "a38e1d305514977710372337442c8bd34d2e42d072fddf42cfff66e711ddecd2"
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "id": "out-queue",
+            "label": "Queue",
+            "name": "queue",
+            "type_ref": "string",
+            "span": {
+              "start_line": 19,
+              "end_line": 19,
+              "sha256": "eb414b81bd1a46ef02aca6d189acd6d2f093157be24bcefcde9646fdb03ec037"
+            }
+          },
+          {
+            "id": "out-target",
+            "label": "Target minutes",
+            "name": "targetMinutes",
+            "type_ref": "number",
+            "span": {
+              "start_line": 20,
+              "end_line": 20,
+              "sha256": "da7808214569127ae788a714b43519c0929527414e808c2749c4e517972ee2d3"
+            }
+          }
+        ],
+        "rules": [
+          {
+            "id": "r-resus",
+            "annotations": [
+              "Acuity at or above the resuscitation threshold is the resus queue."
+            ],
+            "inputs": [
+              {
+                "id": "r-resus-acuity",
+                "raw": ">= 5",
+                "expr": {
+                  "kind": "cmp",
+                  "op": "ge",
+                  "value": "5",
+                  "numeric": true
+                },
+                "span": {
+                  "start_line": 22,
+                  "end_line": 24,
+                  "sha256": "cf4cc16f47eac8a78b8fd4a174a750f808a158919e0bd72ca5e575e63bf65352"
+                }
+              },
+              {
+                "id": "r-resus-premium",
+                "raw": "-",
+                "expr": {
+                  "kind": "any"
+                },
+                "span": {
+                  "start_line": 25,
+                  "end_line": 27,
+                  "sha256": "f215e1446061581b4bb8ebdb16b22bc87f223748449f210ffb11cbca3e4314c8"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "r-resus-queue",
+                "raw": "\"resus\"",
+                "expr": {
+                  "kind": "str",
+                  "value": "resus"
+                },
+                "span": {
+                  "start_line": 28,
+                  "end_line": 30,
+                  "sha256": "878d93b4f11eac430fb1ae8016895ce9b5bb1770a1b7d15260772b777bb97c20"
+                }
+              },
+              {
+                "id": "r-resus-target",
+                "raw": "10",
+                "expr": {
+                  "kind": "num",
+                  "value": "10"
+                },
+                "span": {
+                  "start_line": 31,
+                  "end_line": 33,
+                  "sha256": "7c55e7b8fdec9efb3f1ea5b04076c075358c0e65deac5b99e79e87554ec4b5bc"
+                }
+              }
+            ],
+            "span": {
+              "start_line": 21,
+              "end_line": 37,
+              "sha256": "898e7ff3cb14cda8974c5212d0c568fa630bb19bdc49e688676b0ed98258223c"
+            }
+          },
+          {
+            "id": "r-premium",
+            "annotations": [
+              "A premium patient at or above the acute threshold uses the shorter acute target."
+            ],
+            "inputs": [
+              {
+                "id": "r-premium-acuity",
+                "raw": ">= 4",
+                "expr": {
+                  "kind": "cmp",
+                  "op": "ge",
+                  "value": "4",
+                  "numeric": true
+                },
+                "span": {
+                  "start_line": 39,
+                  "end_line": 41,
+                  "sha256": "c5b89020a447f1c622799534110ab0a3c341f8e2d2a33aac9ad88c0a392b00a8"
+                }
+              },
+              {
+                "id": "r-premium-premium",
+                "raw": "true",
+                "expr": {
+                  "kind": "bool",
+                  "value": true
+                },
+                "span": {
+                  "start_line": 42,
+                  "end_line": 44,
+                  "sha256": "fdff066a862b13c8503c3d91b09af52b236a8506d5a7763ec37febded70193cf"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "r-premium-queue",
+                "raw": "\"acute\"",
+                "expr": {
+                  "kind": "str",
+                  "value": "acute"
+                },
+                "span": {
+                  "start_line": 45,
+                  "end_line": 47,
+                  "sha256": "c5e0f78902d1c8d996ee7ef8069473495f9787c2c3b9ab1adeba9f0080329cb8"
+                }
+              },
+              {
+                "id": "r-premium-target",
+                "raw": "15",
+                "expr": {
+                  "kind": "num",
+                  "value": "15"
+                },
+                "span": {
+                  "start_line": 48,
+                  "end_line": 50,
+                  "sha256": "c709b79c740ef541193b0570afb9437d496077c8e9bf340a3fefa917ffa23f79"
+                }
+              }
+            ],
+            "span": {
+              "start_line": 38,
+              "end_line": 54,
+              "sha256": "2de5f7e299464c720b2b85609a011f3c0f68a6d91cd0a8a98fbe6a991aee6f6c"
+            }
+          },
+          {
+            "id": "r-acute",
+            "annotations": [
+              "A non-premium patient in the acute band uses the longer acute target."
+            ],
+            "inputs": [
+              {
+                "id": "r-acute-acuity",
+                "raw": "[4..5)",
+                "expr": {
+                  "kind": "interval",
+                  "lo_open": false,
+                  "lo": "4",
+                  "hi_open": true,
+                  "hi": "5"
+                },
+                "span": {
+                  "start_line": 56,
+                  "end_line": 58,
+                  "sha256": "24dd6eb1b3c85246aa9968cc14163ef27706f9fbbd4677b9e646f3955a727634"
+                }
+              },
+              {
+                "id": "r-acute-premium",
+                "raw": "false",
+                "expr": {
+                  "kind": "bool",
+                  "value": false
+                },
+                "span": {
+                  "start_line": 59,
+                  "end_line": 61,
+                  "sha256": "a8ceb8c30bb5ca9e202d2f7cf910b02acf2d02bb498e99129157ceb626d1e16f"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "r-acute-queue",
+                "raw": "\"acute\"",
+                "expr": {
+                  "kind": "str",
+                  "value": "acute"
+                },
+                "span": {
+                  "start_line": 62,
+                  "end_line": 64,
+                  "sha256": "2f23c9674ea7b2e705179629910a1d6381c462d87aa70b6dc7c017d412b27095"
+                }
+              },
+              {
+                "id": "r-acute-target",
+                "raw": "30",
+                "expr": {
+                  "kind": "num",
+                  "value": "30"
+                },
+                "span": {
+                  "start_line": 65,
+                  "end_line": 67,
+                  "sha256": "3fa8302ad3dfdc94ffb92519772584f981207510f62393d1d665d7a8ef306087"
+                }
+              }
+            ],
+            "span": {
+              "start_line": 55,
+              "end_line": 71,
+              "sha256": "97488a81441fb95f803c5c1a7b69a800a51b806cbb56f1d244deb348061ab2c3"
+            }
+          },
+          {
+            "id": "r-fast",
+            "annotations": [
+              "Acuity in the fast-track band uses the fast-track queue."
+            ],
+            "inputs": [
+              {
+                "id": "r-fast-acuity",
+                "raw": "[2..4)",
+                "expr": {
+                  "kind": "interval",
+                  "lo_open": false,
+                  "lo": "2",
+                  "hi_open": true,
+                  "hi": "4"
+                },
+                "span": {
+                  "start_line": 73,
+                  "end_line": 75,
+                  "sha256": "31f7ed01507bdff17b55ffce070206dded8ee925e4aae592f479860c91538756"
+                }
+              },
+              {
+                "id": "r-fast-premium",
+                "raw": "-",
+                "expr": {
+                  "kind": "any"
+                },
+                "span": {
+                  "start_line": 76,
+                  "end_line": 78,
+                  "sha256": "0b4d62390fb8837c908b53563bb515d568b4ede8642a5a8efd8aff02fc650fa0"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "r-fast-queue",
+                "raw": "\"fasttrack\"",
+                "expr": {
+                  "kind": "str",
+                  "value": "fasttrack"
+                },
+                "span": {
+                  "start_line": 79,
+                  "end_line": 81,
+                  "sha256": "49d03016e3175f813af962b6cac0e2b54b9729a84cc7c92417d22038b290ea7c"
+                }
+              },
+              {
+                "id": "r-fast-target",
+                "raw": "45",
+                "expr": {
+                  "kind": "num",
+                  "value": "45"
+                },
+                "span": {
+                  "start_line": 82,
+                  "end_line": 84,
+                  "sha256": "1ea4ecd4d443057e3e125998cb209129ef40f25d1d29715444895528df1518de"
+                }
+              }
+            ],
+            "span": {
+              "start_line": 72,
+              "end_line": 88,
+              "sha256": "54457f552be99c82dd7a1b1a90f0c50a81d242102e81398ab523a3ea118716f0"
+            }
+          },
+          {
+            "id": "r-standard",
+            "annotations": [
+              "Acuity below the fast-track band without premium status uses the standard queue."
+            ],
+            "inputs": [
+              {
+                "id": "r-standard-acuity",
+                "raw": "< 2",
+                "expr": {
+                  "kind": "cmp",
+                  "op": "lt",
+                  "value": "2",
+                  "numeric": true
+                },
+                "span": {
+                  "start_line": 90,
+                  "end_line": 92,
+                  "sha256": "236a5a4d3bc3a23ff2c7dcb8f63350136b4451528e179a49dd4526f13bd52254"
+                }
+              },
+              {
+                "id": "r-standard-premium",
+                "raw": "false",
+                "expr": {
+                  "kind": "bool",
+                  "value": false
+                },
+                "span": {
+                  "start_line": 93,
+                  "end_line": 95,
+                  "sha256": "154ce05755910b00c566784cd548aba0efffeaf890438d2eb62a62ee2d00fef4"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "id": "r-standard-queue",
+                "raw": "\"standard\"",
+                "expr": {
+                  "kind": "str",
+                  "value": "standard"
+                },
+                "span": {
+                  "start_line": 96,
+                  "end_line": 98,
+                  "sha256": "26c69880b0ac67806c7b4009e00bcd921af251c69f16ff2544f759e7e9851ecc"
+                }
+              },
+              {
+                "id": "r-standard-target",
+                "raw": "60",
+                "expr": {
+                  "kind": "num",
+                  "value": "60"
+                },
+                "span": {
+                  "start_line": 99,
+                  "end_line": 101,
+                  "sha256": "9ca3ba8f9711271bf125b0ab0507b7161ce5fe0b431d0e0fdfa0d5e073c6c3f7"
+                }
+              }
+            ],
+            "span": {
+              "start_line": 89,
+              "end_line": 105,
+              "sha256": "db9222a981a8c86183f55e642383feb44cf2252c9e155418fab9234fb576c20d"
+            }
+          }
+        ],
+        "span": {
+          "start_line": 8,
+          "end_line": 106,
+          "sha256": "05ae7ff320daa3cad0cb4dc1ca1507b23865caea7d980ad3bdf27a67ccbb207b"
+        }
+      }
+    }
+  ]
+}

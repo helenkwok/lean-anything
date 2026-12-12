@@ -104,7 +104,64 @@ fn walk_lean(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+pub fn profile_is_mathlib(project: &Path) -> bool {
+    fs::read_to_string(project.join("formalization.yaml"))
+        .map(|text| {
+            text.lines().any(|line| {
+                let trimmed = line.split('#').next().unwrap_or("").trim();
+                trimmed == "profile: mathlib"
+            })
+        })
+        .unwrap_or(false)
+}
+
+pub fn lake_cache_get(project: &Path) -> Result<Output> {
+    lean_command("lake")
+        .args(["exe", "cache", "get"])
+        .current_dir(project)
+        .output()
+        .map_err(|err| {
+            Error::message(format!(
+                "failed to run `lake exe cache get` in {}: {err}",
+                project.display()
+            ))
+        })
+}
+
+pub fn ensure_mathlib_cache(project: &Path) -> Result<()> {
+    if !profile_is_mathlib(project) {
+        return Ok(());
+    }
+    let output = lake_cache_get(project)?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let mut detail = String::from_utf8_lossy(&output.stderr).into_owned();
+    if detail.trim().is_empty() {
+        detail = String::from_utf8_lossy(&output.stdout).into_owned();
+    }
+    let detail: String = detail.chars().take(1500).collect();
+    Err(Error::message(format!(
+        "`lake exe cache get` failed in {}: {detail}",
+        project.display()
+    )))
+}
+
 pub fn lake_build(project: &Path) -> Result<BuildReport> {
+    if let Err(err) = ensure_mathlib_cache(project) {
+        return Ok(BuildReport {
+            ok: false,
+            exit_code: 1,
+            errors: vec![LocatedMessage {
+                file: "lakefile.toml".to_string(),
+                line: 1,
+                column: 1,
+                severity: "error".to_string(),
+                message: err.to_string(),
+            }],
+            warnings: Vec::new(),
+        });
+    }
     let output = lean_command("lake")
         .arg("build")
         .arg("--wfail")

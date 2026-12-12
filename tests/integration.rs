@@ -135,3 +135,42 @@ fn example_gate_passes_and_negative_gate_fails() {
         "{check_out}"
     );
 }
+
+#[test]
+fn dmn_example_gate_passes() {
+    let example = Path::new("examples/clinic-routing-sla");
+    let gate = run(&["--json", "gate", example.to_str().unwrap()]);
+    let stdout = String::from_utf8(gate.stdout).unwrap();
+    assert!(
+        gate.status.success(),
+        "dmn gate failed\n{stdout}\n{}",
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(stdout.contains("\"status\": \"pass\""), "{stdout}");
+    assert!(
+        stdout.contains("\"authority\": \"KernelProved\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("\"failures\": []"), "{stdout}");
+    assert!(stdout.contains("r-resus"), "{stdout}");
+}
+
+#[test]
+#[ignore = "downloads the Mathlib olean cache; CI runs this gate in the mathlib job"]
+fn mathlib_profile_example_gate_passes() {
+    let example = Path::new("examples/triangular-distribution");
+    let gate = run(&["--json", "gate", example.to_str().unwrap()]);
+    let stdout = String::from_utf8(gate.stdout).unwrap();
+    assert!(
+        gate.status.success(),
+        "mathlib gate failed\n{stdout}\n{}",
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(stdout.contains("\"status\": \"pass\""), "{stdout}");
+    assert!(
+        stdout.contains("\"authority\": \"KernelProved\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("mean_from_pieces"), "{stdout}");
+    assert!(stdout.contains("\"failures\": []"), "{stdout}");
+}

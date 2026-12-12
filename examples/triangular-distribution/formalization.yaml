@@ -1,0 +1,26 @@
+schema: lean-anything/v0.1
+name: triangular-distribution
+description: >
+  Mean, second moment, and variance of a triangular distribution, the closed
+  forms a three-point service time uses. The checked case is minimum 1,
+  mode 2, and maximum 4. Proved with Mathlib over the rationals, with no
+  sorry and only the standard axioms.
+source: sources/moments.md
+manifest: ingest/manifest.json
+profile: mathlib
+toolchain: leanprover/lean4:v4.36.0
+modules:
+  - TriangularDistribution
+expectations:
+  require_full_coverage: true
+  require_boundary_suite: true
+  require_conflict_check: false
+  require_gap_check: false
+  require_counterexample: false
+standard_axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+dismissals: []
+contestable: []
+out_of_scope: []
