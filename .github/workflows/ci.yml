@@ -8,7 +8,23 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout fetches the commit id as a Git ref. This repository
+      # stores objects as SHA-256, and GitHub does not advertise those ids as
+      # refs, so checkout fails before any test runs. Fetch the branch by name.
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
+          branch="${{ github.head_ref || github.ref_name }}"
+          git fetch --no-tags --prune --depth=1 origin \
+            "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+          git checkout --detach "refs/remotes/origin/${branch}"
+          git config --unset-all http.https://github.com/.extraheader || true
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
