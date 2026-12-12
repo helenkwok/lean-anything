@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::Mutex;
 
 use assert_cmd::cargo::CommandCargoExt;
 
@@ -8,7 +9,13 @@ fn bin() -> Command {
     Command::cargo_bin("lean-anything").expect("binary")
 }
 
+/// The examples and the negative fixture all build `lean/LeanAnything` in that
+/// package's `.lake` directory. Two `gate` processes at once leave a module
+/// unimported (`unknown module prefix`).
+static LAKE_BUILD: Mutex<()> = Mutex::new(());
+
 fn run(args: &[&str]) -> std::process::Output {
+    let _guard = LAKE_BUILD.lock().unwrap_or_else(|err| err.into_inner());
     bin().args(args).output().expect("run lean-anything")
 }
 
