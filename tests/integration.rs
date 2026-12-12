@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::sync::Mutex;
 
 use assert_cmd::cargo::CommandCargoExt;
 
@@ -8,7 +9,15 @@ fn bin() -> Command {
     Command::cargo_bin("lean-anything").expect("binary")
 }
 
+/// `examples/clinic-routing-sla`, `examples/corporate-travel-expense`, and
+/// `fixtures/negative/unfaithful` all require `../../lean/LeanAnything` by path.
+/// Lake writes that package's build into `lean/LeanAnything/.lake`. Two `lake
+/// build` processes at once race there, one exits 1 with no `file:line:col`
+/// diagnostic, and the loser then cannot import its own module.
+static LAKE_BUILD: Mutex<()> = Mutex::new(());
+
 fn run(args: &[&str]) -> std::process::Output {
+    let _guard = LAKE_BUILD.lock().unwrap_or_else(|err| err.into_inner());
     bin().args(args).output().expect("run lean-anything")
 }
 
@@ -134,4 +143,43 @@ fn example_gate_passes_and_negative_gate_fails() {
         check_out.contains("\"severity\": \"error\"") || check_out.contains("error"),
         "{check_out}"
     );
+}
+
+#[test]
+fn dmn_example_gate_passes() {
+    let example = Path::new("examples/clinic-routing-sla");
+    let gate = run(&["--json", "gate", example.to_str().unwrap()]);
+    let stdout = String::from_utf8(gate.stdout).unwrap();
+    assert!(
+        gate.status.success(),
+        "dmn gate failed\n{stdout}\n{}",
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(stdout.contains("\"status\": \"pass\""), "{stdout}");
+    assert!(
+        stdout.contains("\"authority\": \"KernelProved\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("\"failures\": []"), "{stdout}");
+    assert!(stdout.contains("r-resus"), "{stdout}");
+}
+
+#[test]
+#[ignore = "downloads the Mathlib olean cache; CI runs this gate in the mathlib job"]
+fn mathlib_profile_example_gate_passes() {
+    let example = Path::new("examples/triangular-distribution");
+    let gate = run(&["--json", "gate", example.to_str().unwrap()]);
+    let stdout = String::from_utf8(gate.stdout).unwrap();
+    assert!(
+        gate.status.success(),
+        "mathlib gate failed\n{stdout}\n{}",
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(stdout.contains("\"status\": \"pass\""), "{stdout}");
+    assert!(
+        stdout.contains("\"authority\": \"KernelProved\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("mean_from_pieces"), "{stdout}");
+    assert!(stdout.contains("\"failures\": []"), "{stdout}");
 }

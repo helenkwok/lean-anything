@@ -16,7 +16,7 @@ projects back to `Rat` when a caller wants the standard type.
 structure Amount where
   num : Int
   den : Nat
-  deriving Repr
+  deriving Repr, BEq, DecidableEq
 
 namespace Amount
 

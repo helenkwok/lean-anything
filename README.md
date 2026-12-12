@@ -24,10 +24,12 @@ document  --ingest-->  manifest (passage ids, hashes, numbers, overrides)
 | Piece | Role |
 | --- | --- |
 | `lean-anything` | Rust CLI and MCP server. |
-| `lean/LeanAnything` | Domain library. No Mathlib by default, so builds stay small. |
+| `lean/LeanAnything` | Domain library, including `LeanAnything.Dmn`. No Mathlib in this package, so the default build stays small. |
 | `HARNESS.md` | The pipeline, the definition of done, and the anti-cheating rules. |
 | `skills/lean-anything/SKILL.md` | Instructions the host agent follows. |
 | `examples/corporate-travel-expense` | A multi-clause policy that passes `gate`. |
+| `examples/clinic-routing-sla` | An OMG DMN 1.6 routing table with a proved overlap and gap. |
+| `examples/triangular-distribution` | Mathlib profile: triangular mean and second moment. |
 
 Evidence from every tool is one JSON record: a content-addressed `sha256:` id, a subject, a status, an authority (`KernelProved`, `ExecutableCheck`, `AgentReviewed`, or `Contestable`), provenance spans, coverage, limitations, and unknowns.
 
@@ -42,6 +44,9 @@ export PATH="$PWD/target/release:$PATH"
 
 lean-anything init /tmp/my-policy --name ExpensePolicy \
   --lean-lib "$PWD/lean/LeanAnything"
+# optional Mathlib profile (same Lean pin, mathlib v4.36.0, `lake exe cache get` on build):
+# lean-anything init /tmp/my-paper --name TriangularMoments --profile mathlib \
+#   --lean-lib "$PWD/lean/LeanAnything"
 # edit sources/document.md, then:
 lean-anything ingest /tmp/my-policy/sources/document.md \
   --out /tmp/my-policy/ingest/manifest.json
@@ -70,14 +75,18 @@ lean-anything gate examples/corporate-travel-expense
 
 A passing gate on this example is `Contestable` on purpose: the mileage counterexample is kernel-checked, and the reading that the paid rate is not the policy rate is recorded rather than smoothed over.
 
+`examples/clinic-routing-sla` ingests `sources/routing.dmn` (OMG DMN 1.6). The UNIQUE table routes by acuity and premium status. `gate` is `KernelProved`: acuity 5 with premium status is a proved overlap of `r-resus` and `r-premium`, premium patients below acuity 2 are a proved gap, and the boundary suite checks each threshold and the values at ±1.
+
+`examples/triangular-distribution` is the `mathlib` profile. It proves that the rising and falling pieces of a triangular density integrate to the mean `(a + b + c) / 3` and the second moment `(a² + b² + c² + ab + ac + bc) / 6`, the closed forms a three-point service time uses, plus the checked case minimum 1, mode 2, maximum 4. `gate` is `KernelProved` with only `propext`, `Classical.choice`, and `Quot.sound`. The first build runs `lake exe cache get` so Mathlib's `.olean` files are downloaded instead of compiled.
+
 `fixtures/negative/unfaithful` contains `sorry`, a custom `axiom`, and an unmodeled `999`. `lean-anything gate` on that directory exits non-zero.
 
 ## CLI
 
 | Command | What it does |
 | --- | --- |
-| `init <dir> --name <Name> [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. |
-| `ingest <file> [--out manifest.json]` | Splits Markdown into hierarchical passages. Extracts quantities, comparators, override cues, and cross-references. Hashes each passage. |
+| `init <dir> --name <Name> [--profile core\|mathlib] [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. `mathlib` also requires `mathlib` at `v4.36.0`. |
+| `ingest <file> [--out manifest.json]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions: hit policy, columns, rules, FEEL unary tests, annotations, source spans, and SHA-256 hashes. |
 | `check <file-or-project>` | Elaborates a file on the persistent Lean server, or builds a project with `lake build --wfail`. Falls back to `lake env lean` if the server cannot start. |
 | `goals <file> --line N --column N` | `$/lean/plainGoal` and `$/lean/plainTermGoal`. Lines and columns are 1-based. |
 | `hover <file> --line N --column N` | Elaborator hover type. |
@@ -102,7 +111,8 @@ warningAsError = true
 - Every source quantity, comparator/number pair, and override cue is present in Lean outside comments and strings. A comparator counts when its constructor (`.gt`, `.le`, …) or operator sits on the same line as the numeral. Override counts use `.subjectTo`, `.notwithstanding`, `.exception`, `.deeming`, and `.supersedes`.
 - Every `Rule` has a `NonVacuousWitness`. `.bool true` and `trivial` proofs are rejected.
 - Normative passages are cited, unless `formalization.yaml` lists them under `out_of_scope` with a reason.
-- Optional expectations: a `BoundarySuite`, a `ConflictFinding`, a `GapFinding`, a `Counterexample`.
+- Optional expectations: a `BoundarySuite`, a `ConflictFinding`, a `GapFinding`, a `Counterexample`. `DmnBoundary`, `DmnOverlap`, and `DmnGap` satisfy the boundary, conflict, and gap expectations.
+- When the manifest has DMN decisions: every decision, table, column, and rule id appears as a Lean string; every hit policy appears as its `HitPolicy` constructor (`.unique`, `.first`, `.priority`, `.any`, `.collect`, `.ruleOrder`, `.outputOrder`); every numeric literal and comparator from a unary test or output is accounted for like any other quantity.
 
 Dismissals in `formalization.yaml` can account for a quantity, a `kind:value` comparator, or one override occurrence. A dismissal needs a reason. Using one lowers the gate's authority to `Contestable`.
 
@@ -116,21 +126,31 @@ Dismissals in `formalization.yaml` can account for a quantity, a `kind:value` co
 - A formula AST (`Expr`, `Comparator`, `Formula`) with a total evaluator. A missing variable does not hold.
 - `NonVacuousWitness`, `BoundarySuite`, `ConflictFinding`, `GapFinding`, and `Counterexample`.
 
-### Mathlib
+### Mathlib profile
 
-The default package does not require Mathlib. To formalize a mathematics paper, create a project with Lake's math template so the Mathlib revision matches `lean-toolchain`, and depend on `LeanAnything` by path beside it:
+The default profile is `core`: `LeanAnything` does not require Mathlib, and neither do projects created without `--profile mathlib`. `formalization.yaml` records `profile: core` and `gate` rejects a `mathlib` requirement on that profile.
 
 ```bash
-lake new paper math.toml
+lean-anything init paper --name TriangularMoments --profile mathlib \
+  --lean-lib "$PWD/lean/LeanAnything"
 ```
+
+The mathlib profile keeps the same Lean pin (`leanprover/lean4:v4.36.0`) and adds
 
 ```toml
+allowNonModules = true
+
 [[require]]
-name = "LeanAnything"
-path = "../lean/LeanAnything"
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
 ```
 
-Keep Mathlib off the core package. Every downstream build would pay for it.
+`allowNonModules` lets the project import both Mathlib and `LeanAnything` (which is not a Lean module package). `check` and `gate` run `lake exe cache get` before `lake build` so the build uses Mathlib's prebuilt `.olean` cache. Strict options and the standard-axiom audit are unchanged. `examples/triangular-distribution` is a complete run.
+
+### Decision tables
+
+`lean-anything ingest policy.dmn` parses OMG DMN 1.6 (`https://www.omg.org/spec/DMN/20240513/MODEL/`). The manifest records each decision and decision table: id, name, hit policy (`UNIQUE`, `FIRST`, `PRIORITY`, `ANY`, `COLLECT`, `RULE ORDER`, `OUTPUT ORDER`), optional COLLECT aggregation, input and output columns, and rules. Unary tests cover `-`, comparisons, intervals such as `[0..100)`, lists, strings, booleans, and `not(...)`. Each element has a 1-based line span and the SHA-256 of its XML slice. `LeanAnything.Dmn` evaluates the table with `decide`: overlap witnesses, gap witnesses, hit-policy results, and boundary probes at a threshold and at ±1. `examples/clinic-routing-sla` is a complete run.
 
 ## Develop
 
@@ -141,7 +161,7 @@ cargo test
 lake build    # in lean/LeanAnything and examples/corporate-travel-expense
 ```
 
-`cargo test` includes the real Lean integration test: `gate` on the example, `gate` on the negative fixture, a goal query, a hover query, and a type-error `check` against `lake serve`.
+`cargo test` includes the real Lean integration tests: `gate` on the travel and clinic examples, `gate` on the negative fixture, a goal query, a hover query, and a type-error `check` against `lake serve`. The Mathlib example is `#[ignore]`d there so the default run does not download Mathlib; CI runs `lean-anything gate examples/triangular-distribution` in a separate job after `lake exe cache get`.
 
 ## License
 

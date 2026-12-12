@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::error::{Error, Result};
-use crate::lake::lean_command;
+use crate::lake::{ensure_mathlib_cache, lean_command};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Diagnostic {
@@ -62,6 +62,7 @@ impl LeanSessions {
     pub fn session(&mut self, project: &Path) -> Result<&mut LeanSession> {
         let key = fs::canonicalize(project).unwrap_or_else(|_| project.to_path_buf());
         if !self.inner.contains_key(&key) {
+            ensure_mathlib_cache(&key)?;
             self.inner.insert(key.clone(), LeanSession::start(&key)?);
         }
         self.inner

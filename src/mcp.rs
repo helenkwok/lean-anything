@@ -68,11 +68,16 @@ fn call_tool(app: &mut App, params: &Value) -> Result<Value> {
             let path = required_path(&args, "path")?;
             let package = required_str(&args, "name")?;
             let lean_lib = optional_path(&args, "lean_lib")?;
+            let profile = args
+                .get("profile")
+                .and_then(Value::as_str)
+                .unwrap_or("core");
             commands::init_project(
                 &path,
                 &package,
                 lean_lib.as_deref(),
                 args_bool(&args, "force"),
+                profile,
             )?
         }
         "ingest" => {
@@ -118,17 +123,18 @@ fn position_tool(app: &mut App, args: &Value, goals: bool) -> Result<commands::T
 
 fn tool_specs() -> Vec<Value> {
     vec![
-        tool("init", "Scaffold a Lean 4 formalization workspace that depends on LeanAnything.", json!({
+        tool("init", "Scaffold a Lean 4 formalization workspace that depends on LeanAnything. profile is core or mathlib.", json!({
             "type": "object",
             "properties": {
                 "path": {"type": "string"},
                 "name": {"type": "string"},
                 "lean_lib": {"type": "string"},
-                "force": {"type": "boolean"}
+                "force": {"type": "boolean"},
+                "profile": {"type": "string", "enum": ["core", "mathlib"]}
             },
             "required": ["path", "name"]
         })),
-        tool("ingest", "Parse a Markdown or text source into a content-addressed passage manifest.", json!({
+        tool("ingest", "Parse Markdown or an OMG DMN 1.6 .dmn decision table into a content-addressed manifest.", json!({
             "type": "object",
             "properties": {
                 "source": {"type": "string"},

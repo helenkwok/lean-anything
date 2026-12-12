@@ -104,7 +104,64 @@ fn walk_lean(dir: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
     Ok(())
 }
 
+pub fn profile_is_mathlib(project: &Path) -> bool {
+    fs::read_to_string(project.join("formalization.yaml"))
+        .map(|text| {
+            text.lines().any(|line| {
+                let trimmed = line.split('#').next().unwrap_or("").trim();
+                trimmed == "profile: mathlib"
+            })
+        })
+        .unwrap_or(false)
+}
+
+pub fn lake_cache_get(project: &Path) -> Result<Output> {
+    lean_command("lake")
+        .args(["exe", "cache", "get"])
+        .current_dir(project)
+        .output()
+        .map_err(|err| {
+            Error::message(format!(
+                "failed to run `lake exe cache get` in {}: {err}",
+                project.display()
+            ))
+        })
+}
+
+pub fn ensure_mathlib_cache(project: &Path) -> Result<()> {
+    if !profile_is_mathlib(project) {
+        return Ok(());
+    }
+    let output = lake_cache_get(project)?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let mut detail = String::from_utf8_lossy(&output.stderr).into_owned();
+    if detail.trim().is_empty() {
+        detail = String::from_utf8_lossy(&output.stdout).into_owned();
+    }
+    let detail: String = detail.chars().take(1500).collect();
+    Err(Error::message(format!(
+        "`lake exe cache get` failed in {}: {detail}",
+        project.display()
+    )))
+}
+
 pub fn lake_build(project: &Path) -> Result<BuildReport> {
+    if let Err(err) = ensure_mathlib_cache(project) {
+        return Ok(BuildReport {
+            ok: false,
+            exit_code: 1,
+            errors: vec![LocatedMessage {
+                file: "lakefile.toml".to_string(),
+                line: 1,
+                column: 1,
+                severity: "error".to_string(),
+                message: err.to_string(),
+            }],
+            warnings: Vec::new(),
+        });
+    }
     let output = lean_command("lake")
         .arg("build")
         .arg("--wfail")
@@ -180,11 +237,42 @@ pub fn report_from_output(output: &Output) -> BuildReport {
         }
     }
     let exit_code = output.status.code().unwrap_or(1);
+    if !output.status.success() && errors.is_empty() {
+        errors.push(LocatedMessage {
+            file: "lake".to_string(),
+            line: 0,
+            column: 0,
+            severity: "error".to_string(),
+            message: format!(
+                "lake build --wfail exited {exit_code}: {}",
+                output_tail(&text)
+            ),
+        });
+    }
     BuildReport {
         ok: output.status.success() && errors.is_empty(),
         exit_code,
         errors,
         warnings,
+    }
+}
+
+/// Last non-empty lines of a Lake log that did not match `file:line:col`.
+fn output_tail(text: &str) -> String {
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    let start = lines.len().saturating_sub(20);
+    let joined = lines[start..].join("\n");
+    const MAX_CHARS: usize = 1500;
+    let count = joined.chars().count();
+    if joined.is_empty() {
+        "lake produced no output".to_string()
+    } else if count > MAX_CHARS {
+        joined.chars().skip(count - MAX_CHARS).collect()
+    } else {
+        joined
     }
 }
 
@@ -262,5 +350,24 @@ mod tests {
         assert!(report.errors[0].message.contains("sorry"));
         assert!(report.errors[1].message.contains("Unknown constant"));
         assert!(!report.ok);
+        assert!(report
+            .errors
+            .iter()
+            .all(|error| !error.message.contains("exited 1")));
+    }
+
+    #[test]
+    fn nonzero_exit_without_diagnostics_keeps_the_output_tail() {
+        let report = report_from_output(&Output {
+            status: ExitStatusExt::from_raw(1 << 8),
+            stdout: b"info: Building LeanAnything\n".to_vec(),
+            stderr: b"error: build failed\n".to_vec(),
+        });
+        assert!(!report.ok);
+        assert_eq!(report.exit_code, 1);
+        assert_eq!(report.errors.len(), 1);
+        assert!(report.errors[0].message.contains("exited 1"));
+        assert!(report.errors[0].message.contains("error: build failed"));
+        assert!(report.errors[0].message.contains("Building LeanAnything"));
     }
 }

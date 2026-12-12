@@ -8,13 +8,24 @@ use crate::evidence::Authority;
 use crate::evidence::{Coverage, Evidence, ProvenanceSpan, Status};
 use crate::formalization::{fresh_formalization, write_formalization};
 use crate::lake::relative_path;
-use crate::PINNED_TOOLCHAIN;
+use crate::{MATHLIB_REV, PINNED_TOOLCHAIN, PROFILE_CORE, PROFILE_MATHLIB};
 
 pub struct InitOptions<'a> {
     pub path: &'a Path,
     pub name: &'a str,
     pub lean_lib: Option<&'a Path>,
     pub force: bool,
+    pub profile: &'a str,
+}
+
+pub fn parse_profile(raw: &str) -> Result<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "core" | "" => Ok(PROFILE_CORE),
+        "mathlib" => Ok(PROFILE_MATHLIB),
+        other => Err(Error::message(format!(
+            "unknown profile `{other}`; expected `{PROFILE_CORE}` or `{PROFILE_MATHLIB}`"
+        ))),
+    }
 }
 
 pub fn module_name(package: &str) -> String {
@@ -64,6 +75,7 @@ pub fn discover_lean_lib(start: &Path) -> Option<PathBuf> {
 }
 
 pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
+    let profile = parse_profile(opts.profile)?;
     if !valid_package_name(opts.name) {
         return Err(Error::message(
             "package name must start with a letter and contain only letters, digits, `_`, or `-`",
@@ -117,7 +129,7 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
     )?;
     fs::write(
         opts.path.join("lakefile.toml"),
-        lakefile(opts.name, &module, &relative),
+        lakefile(opts.name, &module, &relative, profile),
     )?;
     fs::create_dir_all(opts.path.join("sources"))?;
     fs::write(
@@ -129,7 +141,7 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
         opts.path.join(format!("{module}.lean")),
         starter_module(&module),
     )?;
-    let form = fresh_formalization(opts.name, &module);
+    let form = fresh_formalization(opts.name, &module, profile);
     write_formalization(&opts.path.join("formalization.yaml"), &form)?;
     let module_file = format!("{module}.lean");
     let created = [
@@ -149,6 +161,8 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
             "module": module,
             "lean_lib": relative,
             "toolchain": PINNED_TOOLCHAIN,
+            "profile": profile,
+            "mathlib_rev": (profile == PROFILE_MATHLIB).then_some(MATHLIB_REV),
             "created": created,
         }),
         vec![ProvenanceSpan {
@@ -160,19 +174,45 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
             quote: None,
         }],
         Coverage::empty(),
-        vec![
-            "The scaffold does not pass `gate` until a source is ingested and rules with witnesses replace the placeholder module.".to_string(),
-            format!("Lake options pin autoImplicit=false, warn.sorry=true, and warningAsError=true on {PINNED_TOOLCHAIN}."),
-        ],
+        {
+            let mut notes = vec![
+                "The scaffold does not pass `gate` until a source is ingested and rules with witnesses replace the placeholder module.".to_string(),
+                format!("Lake options pin autoImplicit=false, warn.sorry=true, and warningAsError=true on {PINNED_TOOLCHAIN}."),
+            ];
+            if profile == PROFILE_MATHLIB {
+                notes.push(format!(
+                    "The mathlib profile requires mathlib {MATHLIB_REV}. `gate` and `check` run `lake exe cache get` before building so Mathlib comes from the prebuilt olean cache."
+                ));
+            }
+            notes
+        },
         Vec::new(),
     ))
 }
 
-fn lakefile(package: &str, module: &str, lean_lib: &str) -> String {
+fn lakefile(package: &str, module: &str, lean_lib: &str, profile: &str) -> String {
+    let mathlib = if profile == PROFILE_MATHLIB {
+        format!(
+            r#"
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "{MATHLIB_REV}"
+"#
+        )
+    } else {
+        String::new()
+    };
+    let allow_non_modules = if profile == PROFILE_MATHLIB {
+        "allowNonModules = true\n"
+    } else {
+        ""
+    };
     format!(
         r#"name = "{package}"
 version = "0.1.0"
 defaultTargets = ["{module}"]
+{allow_non_modules}
 
 [leanOptions]
 autoImplicit = false
@@ -182,7 +222,7 @@ warningAsError = true
 [[require]]
 name = "LeanAnything"
 path = "{lean_lib}"
-
+{mathlib}
 [[lean_lib]]
 name = "{module}"
 "#

@@ -403,7 +403,100 @@ fn classify_decl(
         scan.counterexamples
             .push(named(file, line, name, qualified, block, vacuous));
         scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "DmnBoundary") {
+        scan.boundary_suites.push(named(
+            file,
+            line,
+            name,
+            qualified,
+            block,
+            is_trivial_proof(block),
+        ));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "DmnOverlap") {
+        scan.conflicts.push(named(
+            file,
+            line,
+            name,
+            qualified,
+            block,
+            is_trivial_proof(block),
+        ));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "DmnGap") {
+        scan.gaps.push(named(
+            file,
+            line,
+            name,
+            qualified,
+            block,
+            is_trivial_proof(block),
+        ));
+        scan.axiom_constants.push(qualified.to_string());
     }
+}
+
+pub fn string_literals(source: &str) -> BTreeSet<String> {
+    let chars: Vec<char> = source.chars().collect();
+    let mut index = 0usize;
+    let mut found = BTreeSet::new();
+    while index < chars.len() {
+        let ch = chars[index];
+        let next = chars.get(index + 1).copied();
+        if ch == '-' && next == Some('-') {
+            while index < chars.len() && chars[index] != '\n' {
+                index += 1;
+            }
+            continue;
+        }
+        if ch == '/' && next == Some('-') {
+            index += 2;
+            let mut depth = 1i32;
+            while index < chars.len() && depth > 0 {
+                if chars[index] == '/' && chars.get(index + 1) == Some(&'-') {
+                    depth += 1;
+                    index += 2;
+                    continue;
+                }
+                if chars[index] == '-' && chars.get(index + 1) == Some(&'/') {
+                    depth -= 1;
+                    index += 2;
+                    continue;
+                }
+                index += 1;
+            }
+            continue;
+        }
+        if ch == '"' {
+            index += 1;
+            let mut value = String::new();
+            while index < chars.len() {
+                if chars[index] == '\\' {
+                    index += 1;
+                    if let Some(escaped) = chars.get(index).copied() {
+                        value.push(match escaped {
+                            'n' => '\n',
+                            't' => '\t',
+                            'r' => '\r',
+                            other => other,
+                        });
+                        index += 1;
+                    }
+                    continue;
+                }
+                if chars[index] == '"' {
+                    index += 1;
+                    break;
+                }
+                value.push(chars[index]);
+                index += 1;
+            }
+            found.insert(value);
+            continue;
+        }
+        index += 1;
+    }
+    found
 }
 
 fn named(
@@ -443,6 +536,17 @@ fn has_type(block: &str, ty: &str) -> bool {
         let token = token.trim_matches(|ch: char| matches!(ch, '=' | '{' | '(' | ')' | ','));
         token == ty || token.ends_with(&format!(".{ty}"))
     })
+}
+
+fn is_trivial_proof(block: &str) -> bool {
+    block.lines().any(|line| {
+        let trimmed = line.trim();
+        matches!(
+            trimmed,
+            "trivial" | "by trivial" | "True.intro" | "by True.intro"
+        )
+    }) || block.contains(":= trivial")
+        || block.contains(":= by trivial")
 }
 
 fn is_vacuous(block: &str) -> bool {

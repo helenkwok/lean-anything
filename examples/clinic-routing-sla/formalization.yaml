@@ -1,0 +1,25 @@
+schema: lean-anything/v0.1
+name: clinic-routing-sla
+description: >
+  A clinic routing and SLA decision table. UNIQUE hit policy, with a proved
+  overlap for premium patients at acuity 5 and a proved gap for premium
+  patients below acuity 2. Boundary probes sit on each threshold and at ±1.
+source: sources/routing.dmn
+manifest: ingest/manifest.json
+profile: core
+toolchain: leanprover/lean4:v4.36.0
+modules:
+  - ClinicRouting
+expectations:
+  require_full_coverage: true
+  require_boundary_suite: true
+  require_conflict_check: true
+  require_gap_check: true
+  require_counterexample: false
+standard_axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+dismissals: []
+contestable: []
+out_of_scope: []
