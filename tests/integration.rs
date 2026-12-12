@@ -1,0 +1,137 @@
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
+use assert_cmd::cargo::CommandCargoExt;
+
+fn bin() -> Command {
+    Command::cargo_bin("lean-anything").expect("binary")
+}
+
+fn run(args: &[&str]) -> std::process::Output {
+    bin().args(args).output().expect("run lean-anything")
+}
+
+#[test]
+fn example_gate_passes_and_negative_gate_fails() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let example = Path::new("examples/corporate-travel-expense");
+    let negative = Path::new("fixtures/negative/unfaithful");
+    let lean_lib = root.join("lean/LeanAnything");
+
+    let gate = run(&["--json", "gate", example.to_str().unwrap()]);
+    let stdout = String::from_utf8(gate.stdout).unwrap();
+    assert!(
+        gate.status.success(),
+        "example gate failed\n{}\n{}",
+        stdout,
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(stdout.contains("\"status\": \"pass\""), "{stdout}");
+    assert!(
+        stdout.contains("\"authority\": \"Contestable\""),
+        "{stdout}"
+    );
+    assert!(stdout.contains("\"failures\": []"), "{stdout}");
+    assert!(example.join("formalization.report.json").is_file());
+
+    let bad = run(&["--json", "gate", negative.to_str().unwrap()]);
+    let bad_out = String::from_utf8(bad.stdout).unwrap();
+    assert!(
+        !bad.status.success(),
+        "negative fixture must fail gate\n{bad_out}"
+    );
+    assert!(bad_out.contains("sorry"), "{bad_out}");
+    assert!(
+        bad_out.contains("custom axiom") || bad_out.contains("filingFeeWaived"),
+        "{bad_out}"
+    );
+    assert!(bad_out.contains("999"), "{bad_out}");
+
+    let proofs = fs::read_to_string(example.join("CorporateTravelExpense/Proofs.lean")).unwrap();
+    let marker = proofs
+        .lines()
+        .position(|line| line.contains("lean-anything-goal"))
+        .expect("goal marker") as u32
+        + 2;
+    let goals = run(&[
+        "--json",
+        "goals",
+        example
+            .join("CorporateTravelExpense/Proofs.lean")
+            .to_str()
+            .unwrap(),
+        "--line",
+        &marker.to_string(),
+        "--column",
+        "3",
+    ]);
+    let goals_out = String::from_utf8(goals.stdout).unwrap();
+    assert!(
+        goals.status.success(),
+        "{goals_out}\n{}",
+        String::from_utf8_lossy(&goals.stderr)
+    );
+    assert!(
+        goals_out.contains("mileage") || goals_out.contains("Amount.ratio 67"),
+        "{goals_out}"
+    );
+    assert!(goals_out.contains("\"status\": \"pass\""), "{goals_out}");
+
+    let model = fs::read_to_string(example.join("CorporateTravelExpense/Model.lean")).unwrap();
+    let hover_line = model
+        .lines()
+        .position(|line| line.starts_with("def statedMileage "))
+        .expect("statedMileage") as u32
+        + 1;
+    let hover = run(&[
+        "--json",
+        "hover",
+        example
+            .join("CorporateTravelExpense/Model.lean")
+            .to_str()
+            .unwrap(),
+        "--line",
+        &hover_line.to_string(),
+        "--column",
+        "5",
+    ]);
+    let hover_out = String::from_utf8(hover.stdout).unwrap();
+    assert!(
+        hover.status.success(),
+        "{hover_out}\n{}",
+        String::from_utf8_lossy(&hover.stderr)
+    );
+    assert!(hover_out.contains("statedMileage"), "{hover_out}");
+
+    let scratch = tempfile::tempdir().unwrap();
+    let init = run(&[
+        "--json",
+        "init",
+        scratch.path().to_str().unwrap(),
+        "--name",
+        "Demo",
+        "--lean-lib",
+        lean_lib.to_str().unwrap(),
+    ]);
+    assert!(
+        init.status.success(),
+        "{}",
+        String::from_utf8_lossy(&init.stderr)
+    );
+    fs::write(scratch.path().join("Demo.lean"), "def bad : Nat := true\n").unwrap();
+    let check = run(&[
+        "--json",
+        "check",
+        scratch.path().join("Demo.lean").to_str().unwrap(),
+    ]);
+    let check_out = String::from_utf8(check.stdout).unwrap();
+    assert!(
+        !check.status.success(),
+        "type error must fail check\n{check_out}"
+    );
+    assert!(
+        check_out.contains("\"severity\": \"error\"") || check_out.contains("error"),
+        "{check_out}"
+    );
+}

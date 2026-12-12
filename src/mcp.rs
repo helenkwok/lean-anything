@@ -1,0 +1,256 @@
+use std::io::{BufRead, BufReader, Write};
+use std::path::PathBuf;
+
+use serde_json::{json, Value};
+
+use crate::commands::{self, App};
+use crate::error::{Error, Result};
+use crate::VERSION;
+
+pub fn serve() -> Result<()> {
+    let stdin = std::io::stdin();
+    let mut reader = BufReader::new(stdin.lock());
+    let mut app = App::new();
+    let mut framed = false;
+    while let Some(message) = read_message(&mut reader, &mut framed)? {
+        if let Some(response) = handle(&mut app, &message) {
+            write_message(&response, framed)?;
+        }
+    }
+    Ok(())
+}
+
+fn handle(app: &mut App, message: &Value) -> Option<Value> {
+    let method = message.get("method").and_then(Value::as_str).unwrap_or("");
+    let id = message.get("id").cloned()?;
+    let result = match method {
+        "initialize" => Ok(initialize_result(message)),
+        "ping" => Ok(json!({})),
+        "tools/list" => Ok(json!({"tools": tool_specs()})),
+        "tools/call" => call_tool(app, message.get("params").unwrap_or(&Value::Null)),
+        _ => Err(Error::message(format!("unknown method {method}"))),
+    };
+    Some(match result {
+        Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
+        Err(err) => json!({
+            "jsonrpc": "2.0",
+            "id": id,
+            "error": {"code": if method.is_empty() { -32600 } else { -32601 }, "message": err.to_string()}
+        }),
+    })
+}
+
+fn initialize_result(message: &Value) -> Value {
+    let requested = message
+        .pointer("/params/protocolVersion")
+        .and_then(Value::as_str)
+        .unwrap_or("2024-11-05");
+    let version = if matches!(requested, "2024-11-05" | "2025-03-26" | "2025-06-18") {
+        requested
+    } else {
+        "2024-11-05"
+    };
+    json!({
+        "protocolVersion": version,
+        "capabilities": {"tools": {"listChanged": false}},
+        "serverInfo": {"name": "lean-anything", "version": VERSION}
+    })
+}
+
+fn call_tool(app: &mut App, params: &Value) -> Result<Value> {
+    let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+    let args = params
+        .get("arguments")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let output = match name {
+        "init" => {
+            let path = required_path(&args, "path")?;
+            let package = required_str(&args, "name")?;
+            let lean_lib = optional_path(&args, "lean_lib")?;
+            commands::init_project(
+                &path,
+                &package,
+                lean_lib.as_deref(),
+                args_bool(&args, "force"),
+            )?
+        }
+        "ingest" => {
+            let source = required_path(&args, "source")?;
+            let out = optional_path(&args, "out")?;
+            commands::ingest(&source, out.as_deref())?
+        }
+        "check" => {
+            let path = required_path(&args, "path")?;
+            let project = optional_path(&args, "project")?;
+            commands::check(app, &path, project.as_deref())?
+        }
+        "goals" => position_tool(app, &args, true)?,
+        "hover" => position_tool(app, &args, false)?,
+        "audit" => {
+            let project = required_path(&args, "project")?;
+            commands::audit(&project)?
+        }
+        "gate" => {
+            let project = required_path(&args, "project")?;
+            commands::gate(&project)?
+        }
+        _ => return Err(Error::message(format!("unknown tool {name}"))),
+    };
+    let text = serde_json::to_string_pretty(&output.evidence)?;
+    Ok(json!({
+        "content": [{"type": "text", "text": text}],
+        "isError": output.evidence.status != crate::evidence::Status::Pass
+    }))
+}
+
+fn position_tool(app: &mut App, args: &Value, goals: bool) -> Result<commands::ToolOutput> {
+    let path = required_path(args, "path")?;
+    let line = required_u32(args, "line")?;
+    let column = required_u32(args, "column")?;
+    let project = optional_path(args, "project")?;
+    if goals {
+        commands::goals(app, &path, line, column, project.as_deref())
+    } else {
+        commands::hover(app, &path, line, column, project.as_deref())
+    }
+}
+
+fn tool_specs() -> Vec<Value> {
+    vec![
+        tool("init", "Scaffold a Lean 4 formalization workspace that depends on LeanAnything.", json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "name": {"type": "string"},
+                "lean_lib": {"type": "string"},
+                "force": {"type": "boolean"}
+            },
+            "required": ["path", "name"]
+        })),
+        tool("ingest", "Parse a Markdown or text source into a content-addressed passage manifest.", json!({
+            "type": "object",
+            "properties": {
+                "source": {"type": "string"},
+                "out": {"type": "string"}
+            },
+            "required": ["source"]
+        })),
+        tool("check", "Elaborate a Lean file through the persistent language server, or a project through lake build.", json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "project": {"type": "string"}
+            },
+            "required": ["path"]
+        })),
+        tool("goals", "Return plainGoal and plainTermGoal at a 1-based line and column.", json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "line": {"type": "integer"},
+                "column": {"type": "integer"},
+                "project": {"type": "string"}
+            },
+            "required": ["path", "line", "column"]
+        })),
+        tool("hover", "Return the elaborator hover type at a 1-based line and column.", json!({
+            "type": "object",
+            "properties": {
+                "path": {"type": "string"},
+                "line": {"type": "integer"},
+                "column": {"type": "integer"},
+                "project": {"type": "string"}
+            },
+            "required": ["path", "line", "column"]
+        })),
+        tool("audit", "Run sorry, axiom, traceability, faithfulness, witness, and coverage checks.", json!({
+            "type": "object",
+            "properties": {"project": {"type": "string"}},
+            "required": ["project"]
+        })),
+        tool("gate", "Strict lake build, audit, and formalization.yaml validation. Nonzero when the contract fails.", json!({
+            "type": "object",
+            "properties": {"project": {"type": "string"}},
+            "required": ["project"]
+        })),
+    ]
+}
+
+fn tool(name: &str, description: &str, schema: Value) -> Value {
+    json!({"name": name, "description": description, "inputSchema": schema})
+}
+
+fn required_str(args: &Value, key: &str) -> Result<String> {
+    args.get(key)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| Error::message(format!("missing string argument `{key}`")))
+}
+
+fn required_path(args: &Value, key: &str) -> Result<PathBuf> {
+    Ok(PathBuf::from(required_str(args, key)?))
+}
+
+fn optional_path(args: &Value, key: &str) -> Result<Option<PathBuf>> {
+    match args.get(key).and_then(Value::as_str) {
+        Some(text) if !text.is_empty() => Ok(Some(PathBuf::from(text))),
+        _ => Ok(None),
+    }
+}
+
+fn required_u32(args: &Value, key: &str) -> Result<u32> {
+    args.get(key)
+        .and_then(Value::as_u64)
+        .and_then(|value| u32::try_from(value).ok())
+        .ok_or_else(|| Error::message(format!("missing integer argument `{key}`")))
+}
+
+fn args_bool(args: &Value, key: &str) -> bool {
+    args.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn read_message(reader: &mut impl BufRead, framed: &mut bool) -> Result<Option<Value>> {
+    loop {
+        let mut line = String::new();
+        let count = reader.read_line(&mut line)?;
+        if count == 0 {
+            return Ok(None);
+        }
+        if line.trim().is_empty() {
+            continue;
+        }
+        if line.to_ascii_lowercase().starts_with("content-length:") {
+            *framed = true;
+            let length: usize = line
+                .split_once(':')
+                .and_then(|(_, value)| value.trim().parse().ok())
+                .ok_or_else(|| Error::message("invalid Content-Length header"))?;
+            loop {
+                line.clear();
+                reader.read_line(&mut line)?;
+                if line == "\r\n" || line == "\n" || line.is_empty() {
+                    break;
+                }
+            }
+            let mut body = vec![0u8; length];
+            reader.read_exact(&mut body)?;
+            return Ok(Some(serde_json::from_slice(&body)?));
+        }
+        return Ok(Some(serde_json::from_str(line.trim())?));
+    }
+}
+
+fn write_message(message: &Value, framed: bool) -> Result<()> {
+    let payload = serde_json::to_vec(message)?;
+    let mut stdout = std::io::stdout().lock();
+    if framed {
+        write!(stdout, "Content-Length: {}\r\n\r\n", payload.len())?;
+        stdout.write_all(&payload)?;
+    } else {
+        stdout.write_all(&payload)?;
+        stdout.write_all(b"\n")?;
+    }
+    stdout.flush()?;
+    Ok(())
+}

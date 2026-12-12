@@ -1,0 +1,29 @@
+//! Deterministic tooling for formalizing documents into verified Lean 4 models.
+//!
+//! The host coding agent is the language model. This crate owns ingestion,
+//! the persistent Lean LSP session, Lake builds, faithfulness audits, and the
+//! `gate` contract. Every inspection result is an [`Evidence`] record.
+
+pub mod accounting;
+pub mod audit;
+pub mod commands;
+pub mod error;
+pub mod evidence;
+pub mod formalization;
+pub mod ingest;
+pub mod init;
+pub mod kinds;
+pub mod lake;
+pub mod lean_lsp;
+pub mod mcp;
+pub mod scan;
+
+pub use error::Error;
+pub use evidence::Evidence;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const EVIDENCE_SCHEMA: &str = "lean-anything.evidence/v0.1";
+pub const MANIFEST_SCHEMA: &str = "lean-anything.ingest/v0.1";
+pub const FORMALIZATION_SCHEMA: &str = "lean-anything/v0.1";
+pub const PINNED_TOOLCHAIN: &str = "leanprover/lean4:v4.36.0";
+pub const STANDARD_AXIOMS: &[&str] = &["propext", "Classical.choice", "Quot.sound"];

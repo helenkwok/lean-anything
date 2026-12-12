@@ -1,0 +1,67 @@
+{
+  "schema": "lean-anything.ingest/v0.1",
+  "source": "sources/fee.md",
+  "source_hash": "sha256:acc4505f9b3ece81e0d7050d0e613e38a0ead5445943b43511bfac3eab8aa2cf",
+  "title": "Filing Fee Schedule",
+  "passages": [
+    {
+      "id": "doc/sec-1",
+      "parent": "doc",
+      "heading": "1. Fees",
+      "kind": "section",
+      "level": 2,
+      "text": "1. Fees",
+      "content_hash": "sha256:485a1a95d36daafe69fe248d4957dfc661fbeccd957b6aff1a349a9ed001fca9",
+      "start_line": 3,
+      "end_line": 3,
+      "numbers": [
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "structural",
+          "line": 3
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-1/cl-1.1",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The filing fee is 999 dollars.",
+      "content_hash": "sha256:c3b9e728961eced103494e4344c01b49c48005e0fc485a613c80a5c58887a519",
+      "start_line": 5,
+      "end_line": 5,
+      "numbers": [
+        {
+          "raw": "1.1",
+          "canonical": "1.1",
+          "role": "structural",
+          "line": 5
+        },
+        {
+          "raw": "999",
+          "canonical": "999",
+          "role": "quantity",
+          "line": 5
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 999 dollars",
+          "value": "999",
+          "line": 5
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    }
+  ]
+}

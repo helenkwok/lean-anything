@@ -1,0 +1,22 @@
+schema: lean-anything/v0.1
+name: unfaithful
+description: Negative fixture with a sorry, a custom axiom, and an unaccounted amount.
+source: sources/fee.md
+manifest: ingest/manifest.json
+profile: core
+toolchain: leanprover/lean4:v4.36.0
+modules:
+  - Unfaithful
+expectations:
+  require_full_coverage: true
+  require_boundary_suite: false
+  require_conflict_check: false
+  require_gap_check: false
+  require_counterexample: false
+standard_axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+dismissals: []
+contestable: []
+out_of_scope: []

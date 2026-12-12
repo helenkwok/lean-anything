@@ -1,0 +1,1179 @@
+{
+  "schema": "lean-anything.ingest/v0.1",
+  "source": "sources/policy.md",
+  "source_hash": "sha256:47ae0dee1bd2f76487e62be4e981eedb2a11bef4dca70f2be25aa2e06c73c416",
+  "title": "Corporate Travel and Expense Policy",
+  "passages": [
+    {
+      "id": "doc/sec-1",
+      "parent": "doc",
+      "heading": "1. Application",
+      "kind": "section",
+      "level": 2,
+      "text": "1. Application",
+      "content_hash": "sha256:398fe0302266a4af8e5bf22bd46023561b11adfc10e04af66ba8515296870c80",
+      "start_line": 3,
+      "end_line": 3,
+      "numbers": [
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "structural",
+          "line": 3
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-1/cl-1.1",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "This policy applies to employees and contractors who incur costs on behalf of the company.",
+      "content_hash": "sha256:4b6c915d6d13573a41a3a26af52a1aec0c96799ecfd3e791c0aae04a064939e3",
+      "start_line": 5,
+      "end_line": 5,
+      "numbers": [
+        {
+          "raw": "1.1",
+          "canonical": "1.1",
+          "role": "structural",
+          "line": 5
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-1/cl-1.2",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Nothing in this policy limits statutory whistleblower protections.",
+      "content_hash": "sha256:3de9e2666d3c14fc5058a939fed151ea0e10f6a019b621aa1c8b3fe7eec17c18",
+      "start_line": 7,
+      "end_line": 7,
+      "numbers": [
+        {
+          "raw": "1.2",
+          "canonical": "1.2",
+          "role": "structural",
+          "line": 7
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2",
+      "parent": "doc",
+      "heading": "2. Definitions",
+      "kind": "section",
+      "level": 2,
+      "text": "2. Definitions",
+      "content_hash": "sha256:026ecf847abf6d81e0113b85f53e371af41abf378f5b7dcc646eecea10e974e4",
+      "start_line": 9,
+      "end_line": 9,
+      "numbers": [
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "structural",
+          "line": 9
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-2/cl-2.1",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The receipt threshold is 25 dollars.",
+      "content_hash": "sha256:1a35c64a8e3d34c2ad5d9c06fed8ceae20dc2bd2e33550c5161820772e3d4059",
+      "start_line": 11,
+      "end_line": 11,
+      "numbers": [
+        {
+          "raw": "2.1",
+          "canonical": "2.1",
+          "role": "structural",
+          "line": 11
+        },
+        {
+          "raw": "25",
+          "canonical": "25",
+          "role": "quantity",
+          "line": 11
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 25 dollars",
+          "value": "25",
+          "line": 11
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.2",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The manager approval threshold is 500 dollars.",
+      "content_hash": "sha256:b66115c8d7741e6256495769383779845244e8e0c839f9c3e0776d3634d1459d",
+      "start_line": 13,
+      "end_line": 13,
+      "numbers": [
+        {
+          "raw": "2.2",
+          "canonical": "2.2",
+          "role": "structural",
+          "line": 13
+        },
+        {
+          "raw": "500",
+          "canonical": "500",
+          "role": "quantity",
+          "line": 13
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 500 dollars",
+          "value": "500",
+          "line": 13
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.3",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The director approval threshold is 5000 dollars.",
+      "content_hash": "sha256:d65c7769b0db50712b2d94e1f6a711df5245e0a827a8b18fe26bc10dcb8739a4",
+      "start_line": 15,
+      "end_line": 15,
+      "numbers": [
+        {
+          "raw": "2.3",
+          "canonical": "2.3",
+          "role": "structural",
+          "line": 15
+        },
+        {
+          "raw": "5000",
+          "canonical": "5000",
+          "role": "quantity",
+          "line": 15
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 5000 dollars",
+          "value": "5000",
+          "line": 15
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.4",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The domestic daily meal cap is 75 dollars.",
+      "content_hash": "sha256:843228346381f1316600611839232ae6fac4997193a9209987d7756b416f6541",
+      "start_line": 17,
+      "end_line": 17,
+      "numbers": [
+        {
+          "raw": "2.4",
+          "canonical": "2.4",
+          "role": "structural",
+          "line": 17
+        },
+        {
+          "raw": "75",
+          "canonical": "75",
+          "role": "quantity",
+          "line": 17
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "le",
+          "raw": "cap is",
+          "value": "75",
+          "line": 17
+        },
+        {
+          "kind": "eq",
+          "raw": "is 75 dollars",
+          "value": "75",
+          "line": 17
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.5",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The international daily meal cap is 120 dollars.",
+      "content_hash": "sha256:7a8123b67c63a2c6ed97916304c7e649c0fa50a9dc47220b6619d37b25747567",
+      "start_line": 19,
+      "end_line": 19,
+      "numbers": [
+        {
+          "raw": "2.5",
+          "canonical": "2.5",
+          "role": "structural",
+          "line": 19
+        },
+        {
+          "raw": "120",
+          "canonical": "120",
+          "role": "quantity",
+          "line": 19
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "le",
+          "raw": "cap is",
+          "value": "120",
+          "line": 19
+        },
+        {
+          "kind": "eq",
+          "raw": "is 120 dollars",
+          "value": "120",
+          "line": 19
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.6",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The stated mileage reimbursement rate is 67 cents per mile.",
+      "content_hash": "sha256:db935c81018381802538d151fddc394ccabff90ca3a9567ba66b59f2a9eb084c",
+      "start_line": 21,
+      "end_line": 21,
+      "numbers": [
+        {
+          "raw": "2.6",
+          "canonical": "2.6",
+          "role": "structural",
+          "line": 21
+        },
+        {
+          "raw": "67",
+          "canonical": "67",
+          "role": "quantity",
+          "line": 21
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 67 cents",
+          "value": "67",
+          "line": 21
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.7",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The client entertainment alcohol limit is 150 dollars per person.",
+      "content_hash": "sha256:8aa3771cc6468c4b7d8e9e1577cb76a634b728080b0b90ce51ec4a3aec8b98e4",
+      "start_line": 23,
+      "end_line": 23,
+      "numbers": [
+        {
+          "raw": "2.7",
+          "canonical": "2.7",
+          "role": "structural",
+          "line": 23
+        },
+        {
+          "raw": "150",
+          "canonical": "150",
+          "role": "quantity",
+          "line": 23
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "le",
+          "raw": "limit is",
+          "value": "150",
+          "line": 23
+        },
+        {
+          "kind": "eq",
+          "raw": "is 150 dollars",
+          "value": "150",
+          "line": 23
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.8",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The emergency reporting window is 48 hours.",
+      "content_hash": "sha256:dd8d0a184da2ce8a944d92ae8f96ecfaa5478e1e4a667fec22548351f4d0fc09",
+      "start_line": 25,
+      "end_line": 25,
+      "numbers": [
+        {
+          "raw": "2.8",
+          "canonical": "2.8",
+          "role": "structural",
+          "line": 25
+        },
+        {
+          "raw": "48",
+          "canonical": "48",
+          "role": "quantity",
+          "line": 25
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 48 hours",
+          "value": "48",
+          "line": 25
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.9",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The repeated-violation payroll deduction is 100 dollars.",
+      "content_hash": "sha256:9ab685e39b8e774abe52f254297a303b6414d201774ae8d60dd179aa7d9d1cfc",
+      "start_line": 27,
+      "end_line": 27,
+      "numbers": [
+        {
+          "raw": "2.9",
+          "canonical": "2.9",
+          "role": "structural",
+          "line": 27
+        },
+        {
+          "raw": "100",
+          "canonical": "100",
+          "role": "quantity",
+          "line": 27
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 100 dollars",
+          "value": "100",
+          "line": 27
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3",
+      "parent": "doc",
+      "heading": "3. Duties",
+      "kind": "section",
+      "level": 2,
+      "text": "3. Duties",
+      "content_hash": "sha256:adce0761a770542eb3b80b543ff7d4920efa843d102eae71b3a72f44766dc8e9",
+      "start_line": 29,
+      "end_line": 29,
+      "numbers": [
+        {
+          "raw": "3",
+          "canonical": "3",
+          "role": "structural",
+          "line": 29
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-3/cl-3.1",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Employees must submit receipts for any expense exceeding 25 dollars.",
+      "content_hash": "sha256:b27e13fa4d1f4c78fce3072f45dbc3b257cc96ec85019ecc0ab34e76dbe42323",
+      "start_line": 31,
+      "end_line": 31,
+      "numbers": [
+        {
+          "raw": "3.1",
+          "canonical": "3.1",
+          "role": "structural",
+          "line": 31
+        },
+        {
+          "raw": "25",
+          "canonical": "25",
+          "role": "quantity",
+          "line": 31
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "gt",
+          "raw": "exceeding",
+          "value": "25",
+          "line": 31
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.2",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Expenses exceeding 500 dollars require manager approval.",
+      "content_hash": "sha256:de53b15a225f8a6a3c4342002dc1e21e8d52f602908a89b95a4a0895e7b6901f",
+      "start_line": 33,
+      "end_line": 33,
+      "numbers": [
+        {
+          "raw": "3.2",
+          "canonical": "3.2",
+          "role": "structural",
+          "line": 33
+        },
+        {
+          "raw": "500",
+          "canonical": "500",
+          "role": "quantity",
+          "line": 33
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "gt",
+          "raw": "exceeding",
+          "value": "500",
+          "line": 33
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.3",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Expenses exceeding 5000 dollars require director approval, notwithstanding the manager approval duty in clause 3.2.",
+      "content_hash": "sha256:f01a283f017ba9469dea443967338a1f36385061e3011ce381f4581920621c37",
+      "start_line": 35,
+      "end_line": 35,
+      "numbers": [
+        {
+          "raw": "3.3",
+          "canonical": "3.3",
+          "role": "structural",
+          "line": 35
+        },
+        {
+          "raw": "5000",
+          "canonical": "5000",
+          "role": "quantity",
+          "line": 35
+        },
+        {
+          "raw": "3.2",
+          "canonical": "3.2",
+          "role": "cross_ref",
+          "line": 35
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "gt",
+          "raw": "exceeding",
+          "value": "5000",
+          "line": 35
+        }
+      ],
+      "overrides": [
+        {
+          "kind": "notwithstanding",
+          "raw": "notwithstanding",
+          "line": 35
+        }
+      ],
+      "cross_refs": [
+        {
+          "raw": "clause 3.2",
+          "target": "3.2",
+          "line": 35
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.4",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Meal expenses are subject to the domestic daily meal cap of 75 dollars, except during international travel.",
+      "content_hash": "sha256:0387bb6eddedb3352ba42ebe439a3e1df1d5ba0742ec6753503d90cef314b6df",
+      "start_line": 37,
+      "end_line": 37,
+      "numbers": [
+        {
+          "raw": "3.4",
+          "canonical": "3.4",
+          "role": "structural",
+          "line": 37
+        },
+        {
+          "raw": "75",
+          "canonical": "75",
+          "role": "quantity",
+          "line": 37
+        }
+      ],
+      "comparators": [],
+      "overrides": [
+        {
+          "kind": "subjectTo",
+          "raw": "subject to",
+          "line": 37
+        },
+        {
+          "kind": "exception",
+          "raw": "except",
+          "line": 37
+        }
+      ],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.5",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "During international travel, meal expenses are subject to the international daily meal cap of 120 dollars.",
+      "content_hash": "sha256:d4d59ae9f87444d17c76a8ce7112aeaf2da31ed2e65927cf4eba697e20021d50",
+      "start_line": 39,
+      "end_line": 39,
+      "numbers": [
+        {
+          "raw": "3.5",
+          "canonical": "3.5",
+          "role": "structural",
+          "line": 39
+        },
+        {
+          "raw": "120",
+          "canonical": "120",
+          "role": "quantity",
+          "line": 39
+        }
+      ],
+      "comparators": [],
+      "overrides": [
+        {
+          "kind": "subjectTo",
+          "raw": "subject to",
+          "line": 39
+        }
+      ],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.6",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Safety-related emergency expenses are exempt from pre-approval, subject to a written report within 48 hours.",
+      "content_hash": "sha256:080fbe58a31e034b443f556f8618f0a4afc971fae5a0ed888a06db906c210c72",
+      "start_line": 41,
+      "end_line": 41,
+      "numbers": [
+        {
+          "raw": "3.6",
+          "canonical": "3.6",
+          "role": "structural",
+          "line": 41
+        },
+        {
+          "raw": "48",
+          "canonical": "48",
+          "role": "quantity",
+          "line": 41
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "le",
+          "raw": "within",
+          "value": "48",
+          "line": 41
+        }
+      ],
+      "overrides": [
+        {
+          "kind": "subjectTo",
+          "raw": "subject to",
+          "line": 41
+        }
+      ],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3/cl-3.7",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Mileage is reimbursed at the stated rate of 67 cents per mile.",
+      "content_hash": "sha256:136f2692e808e6a7de5b64487837f7e0271b1a29ec3ffe5f1a52eaa2dcafef43",
+      "start_line": 43,
+      "end_line": 43,
+      "numbers": [
+        {
+          "raw": "3.7",
+          "canonical": "3.7",
+          "role": "structural",
+          "line": 43
+        },
+        {
+          "raw": "67",
+          "canonical": "67",
+          "role": "quantity",
+          "line": 43
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-4",
+      "parent": "doc",
+      "heading": "4. Prohibitions and permissions",
+      "kind": "section",
+      "level": 2,
+      "text": "4. Prohibitions and permissions",
+      "content_hash": "sha256:f77a88f56a90464bcfe7da099961c6fc15c1a8d35a6ddbd49bb25c4d33f36878",
+      "start_line": 45,
+      "end_line": 45,
+      "numbers": [
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "structural",
+          "line": 45
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-4/cl-4.1",
+      "parent": "doc/sec-4",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Alcohol expenses are prohibited.",
+      "content_hash": "sha256:6a997b4e1b88b7602230499340956fea9ddd841e07413dbb36a96cddabac6ba6",
+      "start_line": 47,
+      "end_line": 47,
+      "numbers": [
+        {
+          "raw": "4.1",
+          "canonical": "4.1",
+          "role": "structural",
+          "line": 47
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-4/cl-4.2",
+      "parent": "doc/sec-4",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Notwithstanding clause 4.1, a client entertainment meal that includes alcohol is permitted when the alcohol portion does not exceed 150 dollars per person and the meal was pre-approved.",
+      "content_hash": "sha256:c2399b4f28536c50607c60ba555869e50cbc76db8738c3567463d304de135913",
+      "start_line": 49,
+      "end_line": 49,
+      "numbers": [
+        {
+          "raw": "4.2",
+          "canonical": "4.2",
+          "role": "structural",
+          "line": 49
+        },
+        {
+          "raw": "4.1",
+          "canonical": "4.1",
+          "role": "cross_ref",
+          "line": 49
+        },
+        {
+          "raw": "150",
+          "canonical": "150",
+          "role": "quantity",
+          "line": 49
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "le",
+          "raw": "does not exceed",
+          "value": "150",
+          "line": 49
+        }
+      ],
+      "overrides": [
+        {
+          "kind": "notwithstanding",
+          "raw": "Notwithstanding",
+          "line": 49
+        }
+      ],
+      "cross_refs": [
+        {
+          "raw": "clause 4.1",
+          "target": "4.1",
+          "line": 49
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5",
+      "parent": "doc",
+      "heading": "5. Powers and penalties",
+      "kind": "section",
+      "level": 2,
+      "text": "5. Powers and penalties",
+      "content_hash": "sha256:5b0af1a30bf9378491241480ea7492877d9c6151f253a6eb9fe5eb7b5feb6212",
+      "start_line": 51,
+      "end_line": 51,
+      "numbers": [
+        {
+          "raw": "5",
+          "canonical": "5",
+          "role": "structural",
+          "line": 51
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-5/cl-5.1",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The Chief Financial Officer may waive the domestic daily meal cap for a named traveler.",
+      "content_hash": "sha256:26f12e6c94976900b3abb42cfe2dc5c79db4fb3d747ae74ef5c92a0527adc864",
+      "start_line": 53,
+      "end_line": 53,
+      "numbers": [
+        {
+          "raw": "5.1",
+          "canonical": "5.1",
+          "role": "structural",
+          "line": 53
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5/cl-5.2",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "A repeated violation of this policy results in a payroll deduction of 100 dollars.",
+      "content_hash": "sha256:ecb1578212d3e952533cdab6b2f2dd199f38885c84ee25c12fba866a78cc083b",
+      "start_line": 55,
+      "end_line": 55,
+      "numbers": [
+        {
+          "raw": "5.2",
+          "canonical": "5.2",
+          "role": "structural",
+          "line": 55
+        },
+        {
+          "raw": "100",
+          "canonical": "100",
+          "role": "quantity",
+          "line": 55
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-6",
+      "parent": "doc",
+      "heading": "6. Payment discrepancy",
+      "kind": "section",
+      "level": 2,
+      "text": "6. Payment discrepancy",
+      "content_hash": "sha256:77e1b41c4a6813d228c50d8ac67083d543e0d090fb9b10a3c455c23d97e0f278",
+      "start_line": 57,
+      "end_line": 57,
+      "numbers": [
+        {
+          "raw": "6",
+          "canonical": "6",
+          "role": "structural",
+          "line": 57
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-6/cl-6.1",
+      "parent": "doc/sec-6",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The finance system currently pays mileage at a rate equal to 65 cents per mile.",
+      "content_hash": "sha256:3d29850f200fb723891dc9c768a3c502c3838ee017254c944e04cf358e1a1b86",
+      "start_line": 59,
+      "end_line": 59,
+      "numbers": [
+        {
+          "raw": "6.1",
+          "canonical": "6.1",
+          "role": "structural",
+          "line": 59
+        },
+        {
+          "raw": "65",
+          "canonical": "65",
+          "role": "quantity",
+          "line": 59
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "equal to",
+          "value": "65",
+          "line": 59
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-6/cl-6.2",
+      "parent": "doc/sec-6",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The difference between the stated rate of 67 cents and the paid rate of 65 cents is an identified discrepancy.",
+      "content_hash": "sha256:a41c0a9c4793592af300398248ee5fd891b5ef3fe7b879f0c4028999c453a84f",
+      "start_line": 61,
+      "end_line": 61,
+      "numbers": [
+        {
+          "raw": "6.2",
+          "canonical": "6.2",
+          "role": "structural",
+          "line": 61
+        },
+        {
+          "raw": "67",
+          "canonical": "67",
+          "role": "quantity",
+          "line": 61
+        },
+        {
+          "raw": "65",
+          "canonical": "65",
+          "role": "quantity",
+          "line": 61
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-7",
+      "parent": "doc",
+      "heading": "7. Override relationships",
+      "kind": "section",
+      "level": 2,
+      "text": "7. Override relationships",
+      "content_hash": "sha256:5d07e40501176a68327b9628cebbfb60bc719de5977c762fc3f61aac5bfcf7b6",
+      "start_line": 63,
+      "end_line": 63,
+      "numbers": [
+        {
+          "raw": "7",
+          "canonical": "7",
+          "role": "structural",
+          "line": 63
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-7/cl-7.1",
+      "parent": "doc/sec-7",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Clause 3.3 supersedes clause 3.2 when the director approval threshold is met.",
+      "content_hash": "sha256:cb85b6fe2b7ca3c5066fcd0490d9d690dae28ec0e446512f90b5cdd4ed021345",
+      "start_line": 65,
+      "end_line": 65,
+      "numbers": [
+        {
+          "raw": "7.1",
+          "canonical": "7.1",
+          "role": "structural",
+          "line": 65
+        },
+        {
+          "raw": "3.3",
+          "canonical": "3.3",
+          "role": "cross_ref",
+          "line": 65
+        },
+        {
+          "raw": "3.2",
+          "canonical": "3.2",
+          "role": "cross_ref",
+          "line": 65
+        }
+      ],
+      "comparators": [],
+      "overrides": [
+        {
+          "kind": "supersedes",
+          "raw": "supersedes",
+          "line": 65
+        }
+      ],
+      "cross_refs": [
+        {
+          "raw": "Clause 3.3",
+          "target": "3.3",
+          "line": 65
+        },
+        {
+          "raw": "clause 3.2",
+          "target": "3.2",
+          "line": 65
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-7/cl-7.2",
+      "parent": "doc/sec-7",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "International meals under clause 3.5 are deemed not to be governed by the domestic cap in clause 3.4.",
+      "content_hash": "sha256:87a541f5c56a6b58ac16fdf01b357474bd4f588a4677dce3526a246fcc5f84b8",
+      "start_line": 67,
+      "end_line": 67,
+      "numbers": [
+        {
+          "raw": "7.2",
+          "canonical": "7.2",
+          "role": "structural",
+          "line": 67
+        },
+        {
+          "raw": "3.5",
+          "canonical": "3.5",
+          "role": "cross_ref",
+          "line": 67
+        },
+        {
+          "raw": "3.4",
+          "canonical": "3.4",
+          "role": "cross_ref",
+          "line": 67
+        }
+      ],
+      "comparators": [],
+      "overrides": [
+        {
+          "kind": "deeming",
+          "raw": "deemed",
+          "line": 67
+        }
+      ],
+      "cross_refs": [
+        {
+          "raw": "clause 3.5",
+          "target": "3.5",
+          "line": 67
+        },
+        {
+          "raw": "clause 3.4",
+          "target": "3.4",
+          "line": 67
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-8",
+      "parent": "doc",
+      "heading": "8. Coverage gap",
+      "kind": "section",
+      "level": 2,
+      "text": "8. Coverage gap",
+      "content_hash": "sha256:43f2b39a77490a369507f2008441c958bfaf9c6677d39ebdb534fb2d711d01e8",
+      "start_line": 69,
+      "end_line": 69,
+      "numbers": [
+        {
+          "raw": "8",
+          "canonical": "8",
+          "role": "structural",
+          "line": 69
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-8/cl-8.1",
+      "parent": "doc/sec-8",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Taxi fares have no separate numeric cap under this policy.",
+      "content_hash": "sha256:ad71f91fd113483e37f8686dd9e76e3f28ac161cc51d221c0a5fee51edc714c4",
+      "start_line": 71,
+      "end_line": 71,
+      "numbers": [
+        {
+          "raw": "8.1",
+          "canonical": "8.1",
+          "role": "structural",
+          "line": 71
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    }
+  ]
+}

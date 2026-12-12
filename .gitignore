@@ -1,0 +1,5 @@
+/target
+**/.lake
+**/.lean-anything
+fixtures/**/formalization.report.json
+.DS_Store

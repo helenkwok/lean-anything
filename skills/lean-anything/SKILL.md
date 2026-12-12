@@ -1,0 +1,111 @@
+---
+name: lean-anything
+description: >
+  Formalize a spec, policy, statute, paper, or other document into a verified
+  Lean 4 model by driving the lean-anything CLI or MCP server. Use when
+  ingesting a source, repairing Lean diagnostics and goals, closing
+  faithfulness or coverage gaps, or running audit and gate.
+---
+
+# lean-anything
+
+You are the language model. `lean-anything` is the deterministic harness. Do not call an LLM API from the project, and do not shell out to `lean --stdin` with the whole specification for each claim.
+
+Read `HARNESS.md` before the first edit. The run is finished only when `lean-anything gate <project> --json` exits 0.
+
+## Setup
+
+From the repo (or after `cargo install --path .`):
+
+```bash
+lean-anything init <dir> --name <PascalOrKebab> --lean-lib <path-to-lean/LeanAnything>
+```
+
+The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = false`, `warn.sorry = true`, `warningAsError = true`. If LeanAnything is not found, pass `--lean-lib`.
+
+## Loop
+
+1. Put the source at the path in `formalization.yaml` (`source`). Run:
+
+   ```bash
+   lean-anything ingest <source> --out <manifest> --json
+   ```
+
+   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. Re-run ingest after every source edit. `gate` fails when the manifest hash is stale.
+
+2. Import `LeanAnything`. For each normative passage, add a `Rule` whose `ref.quote` is exactly `text` and whose `ref.contentHash` is the SHA-256 hex of that quote (no `sha256:` prefix). Map cues:
+
+   | Source | Lean |
+   | --- | --- |
+   | must, shall, require | `RuleKind.duty` |
+   | prohibit | `RuleKind.prohibition` |
+   | permitted, may (when it grants) | `RuleKind.permission` or `RuleKind.power` |
+   | threshold, cap, rate | `RuleKind.definition` plus the operative rule |
+   | exempt | `RuleKind.exemption` |
+   | deduction, penalty | `RuleKind.penalty` |
+   | applies to | `RuleKind.applicationGate` |
+   | limits (a saving clause) | `RuleKind.saving` |
+   | notwithstanding | `OverrideKind.notwithstanding` |
+   | subject to | `OverrideKind.subjectTo` |
+   | except, unless, exception | `OverrideKind.exception` |
+   | deemed | `OverrideKind.deeming` |
+   | supersedes | `OverrideKind.supersedes` |
+
+   Amounts are `Amount.ofInt` or `Amount.ratio num den`. Do not use `Rat` division inside a `decide` proof; it does not reduce. `Amount.toRat` is available outside proofs.
+
+3. Repair with the persistent server. Lines and columns are 1-based.
+
+   ```bash
+   lean-anything check <file> --json
+   lean-anything goals <file> --line <n> --column <n> --json
+   lean-anything hover <file> --line <n> --column <n> --json
+   ```
+
+   `plain_goal.rendered` is the tactic state. A null goal means the cursor is not on a tactic. `check` on a directory runs `lake build --wfail`. If the server cannot start, `check` falls back to `lake env lean` and says so in `limitations`.
+
+4. Prove with `decide`:
+
+   - `NonVacuousWitness` for every rule id (`witness "<id>" "<why>" <formula> <assignments> (by decide)`).
+   - `BoundarySuite` with the threshold, one unit under, and one unit over, on a single line each so accounting can see `.gt` / `.le` / `.eq` next to the numeral.
+   - `ConflictFinding` when two rules overlap.
+   - `GapFinding` when the source names a hole.
+   - `Counterexample` when two amounts in the source disagree. Set fidelity to `counterexample` and add a `contestable` entry.
+
+5. `:refine`. Run `lean-anything audit <project> --json`. For each entry in `result.failures`:
+
+   - `unaccounted quantity N` — use `N` in a Lean term, not only in a string.
+   - `unaccounted comparator gt:25` — put `.gt` and `25` on the same line of code.
+   - `unaccounted override subjectTo` — add another `.subjectTo` edge whose quote is the source cue.
+   - `no NonVacuousWitness` — add the witness.
+   - `quote is not a substring` — copy the passage `text` again.
+   - `contentHash` mismatch — recompute SHA-256 of the quote.
+   - `normative passages not cited` — cite them or add `out_of_scope` with a reason.
+   - `nonstandard axiom` — delete the axiom and prove the claim.
+   - `sorry` / `admit` — close the proof. Do not suppress the warning.
+
+   A `dismissals` entry (`class: quantity | comparator | override`, `key`, `reason`) is a last resort. It forces authority `Contestable`.
+
+6. `lean-anything gate <project> --json`. Exit 0 and `"failures": []` is the stop condition. Read `authority`, `limitations`, and `contestable` to the user. Do not claim `KernelProved` when the record says `Contestable`.
+
+## Evidence
+
+Every `--json` response is one object:
+
+- `id` — `sha256:` of the canonical record. It changes when the result changes and stays put when you repeat the command.
+- `status` — `pass`, `fail`, or `unknown`.
+- `authority` — `KernelProved`, `ExecutableCheck`, `AgentReviewed`, `Contestable`.
+- `provenance` — source paths, passage ids, line spans, content hashes.
+- `coverage` — `covered`, `total`, `basis_points` (10000 is complete).
+- `limitations` — what this tool did not establish.
+- `unknowns` — checks that did not run.
+- `result.failures` — the actionable list for `audit` and `gate`.
+
+`unknown` with exit code 2 means the toolchain failed (no `lake`, server timeout), not that the formalization is false.
+
+## MCP
+
+`lean-anything mcp` speaks newline-delimited JSON-RPC on stdio and also accepts `Content-Length` framing. Tools: `init`, `ingest`, `check`, `goals`, `hover`, `audit`, `gate`. Tool results put the Evidence JSON in `content[0].text`. `isError` is true when status is not `pass`. The Lean server is reused across calls in one MCP process.
+
+## Example
+
+`examples/corporate-travel-expense` is a complete run of this skill: 27 rules, witnesses, a boundary suite, an alcohol overlap, a taxi-cap gap, and a 67-versus-65 mileage counterexample. Use it as the shape of a finished project, then run `lean-anything gate` on your own project rather than copying its theorems.

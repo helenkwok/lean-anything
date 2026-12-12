@@ -1,0 +1,58 @@
+# Harness
+
+This is the contract a host agent follows when it formalizes a document with `lean-anything`. The agent writes Lean. The binary checks the work. A run is done only when `lean-anything gate` exits 0.
+
+## Pipeline
+
+1. **Ingest.** `lean-anything ingest <source> --out ingest/manifest.json`. Read the manifest. Do not paraphrase passage text. Quotes in Lean are copied from `text`, and `contentHash` is the SHA-256 of that quote.
+2. **Vocabulary and model.** One `Rule` per normative passage. Give it a stable `id`, a `RuleKind`, a `FidelityStatus`, a `PassageRef`, any `OverrideEdge`s, and `some amount` when the passage states one quantity. Define the operative condition as a `Formula` or a `Bool` built from `Amount`, so the boundary is exact.
+3. **Elaborate and repair.** `lean-anything check <file> --json`. On an error, `lean-anything goals <file> --line N --column N --json` at the `by` or `decide` and `lean-anything hover` on the identifier you do not understand. Fix the Lean. Repeat. The server is `lake serve`: the project elaborates once and later queries reuse `.olean` files.
+4. **Prove.** For every rule, a `NonVacuousWitness` whose formula holds on a concrete assignment (`by decide`). Then:
+   - **Boundaries.** A `BoundarySuite` whose `allPass` is `by decide`, covering the stated threshold and the values immediately on each side.
+   - **Conflicts.** When two rules can both apply (a prohibition and a notwithstanding permission, two approval duties above the higher threshold), a `ConflictFinding` whose `overlaps` proof shows a concrete situation.
+   - **Gaps.** When the source says a case is uncovered, a `GapFinding` that cites the sentence and proves the encoding.
+   - **Counterexamples.** When two stated amounts disagree, a `Counterexample` with `distinct := by decide`, fidelity `counterexample`, and a `contestable` entry in `formalization.yaml`.
+   - **Custom claims.** Any extra theorem the user asked for, still without `sorry`.
+5. **Audit.** `lean-anything audit <project> --json`. Read `failures` before editing. A `:refine` pass closes every unaccounted quantity, comparator pair, override, missing witness, and uncited passage. Prefer modeling the item. A `dismissals` entry is allowed only with a reason a reviewer can check, and it makes the result `Contestable`.
+6. **Gate.** `lean-anything gate <project> --json`. Done means status `pass` and an empty `failures` list.
+
+## Definition of done
+
+- `lake build` is clean under `autoImplicit = false`, `warn.sorry = true`, and `warningAsError = true`.
+- `formalization.yaml` matches the source hash and the fresh ingest.
+- Every normative passage is cited, or explicitly out of scope.
+- Quotes match the manifest and hashes match the quotes.
+- Source quantities, comparator pairs, and override cues are accounted for in Lean terms, not only inside quotation marks.
+- `#print axioms` reports only `propext`, `Classical.choice`, and `Quot.sound`.
+- Every rule has a non-vacuous witness. Boundary, conflict, gap, and counterexample obligations in `expectations` are present.
+- The Evidence record is the thing you show the user. Authority `KernelProved` means the kernel accepted the proofs and nothing was dismissed or marked contestable. Authority `Contestable` means the proofs are checked and a disagreement is on the record. That is a pass, not a silent failure.
+
+## Anti-cheating
+
+These fail `gate`, or they fail review if a scanner cannot see them:
+
+- `sorry`, `admit`, and custom `axiom` (including `«sorry»` and `«axiom»`). `lake build` is the backstop for `sorry` that appears only after macro expansion.
+- A witness whose formula is `Formula.bool true`, or a proof that is `trivial`.
+- Quoting the source without using its numbers in Lean. The accounting scan ignores string literals.
+- A comparator or override that appears only in a comment or a quote. Put `.gt` / `.le` / `.subjectTo` / `.notwithstanding` / `.exception` / `.deeming` / `.supersedes` in the model, on the same line as the numeral when it is a threshold.
+- Dropping an unaccounted `999` (or any other quantity) instead of modeling it or dismissing it in yaml.
+- Treating a vacuous theorem (`True`, an equality of a term with itself that is the whole claim and is not a boundary) as the proof of a duty. Reflexive `Amount` equalities are acceptable inside a boundary suite that also proves the crossing on each side.
+- Re-elaborating the whole specification through `lean --stdin` for every claim. Axiom checks import compiled modules.
+
+`unset` formula variables do not hold. If a witness forgets an assignment, `decide` fails closed. Do not "fix" that by changing the evaluator to return zero.
+
+## Cross-model faithfulness review
+
+After the first gate pass, run a second pass with a different coding agent, or a fresh session that does not see the first agent's scratch notes. The reviewer:
+
+1. Re-reads the source and the manifest, not the model's docstrings.
+2. Checks each `Rule.quote` against the passage and each override quote against the cue that justified it.
+3. Checks that `FidelityStatus.counterexample` and `«partial»` items are listed under `contestable` or explained in the rule description.
+4. Tries to break a boundary: the value named by the source, one unit below, one unit above.
+5. Runs `lean-anything gate` again. A reviewer who edits Lean still has to leave the gate green.
+
+Disagreements that survive this pass stay in the model as `Counterexample` or `contestable` entries. They are not edited out of the source to make the authority `KernelProved`.
+
+## Refine
+
+`:refine` means: take the current `audit` or `gate` Evidence, and for each string in `failures` either change the Lean, change the manifest by re-ingesting an edited source, or add a reasoned dismissal. Then run `gate` again. Stop when `failures` is empty. Do not delete a failure from the report by hand. The report is rewritten by the binary.

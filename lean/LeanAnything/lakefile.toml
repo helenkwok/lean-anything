@@ -1,0 +1,31 @@
+name = "LeanAnything"
+version = "0.1.0"
+description = "Domain-agnostic primitives for faithful Lean 4 formalization"
+license = "Apache-2.0"
+keywords = ["formalization", "verification", "deontic"]
+defaultTargets = ["LeanAnything"]
+
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
+warningAsError = true
+
+[[lean_lib]]
+name = "LeanAnything"
+
+# Optional Mathlib profile
+#
+# This package builds with the Lean standard library only, so `lake build` stays
+# small. To formalize a mathematics paper, add a Mathlib requirement whose
+# revision matches `lean-toolchain` and import Mathlib from the project that
+# needs it. Do not add that requirement here: every downstream package would
+# pay for Mathlib. Create the dependency with Lake's math template and pin the
+# revision Reservoir shows for this toolchain:
+#
+#   lake new paper math.toml
+#
+# Then depend on this package beside Mathlib:
+#
+# [[require]]
+# name = "LeanAnything"
+# path = "../LeanAnything"
