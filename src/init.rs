@@ -165,14 +165,14 @@ pub fn scaffold(opts: InitOptions<'_>) -> Result<Evidence> {
             "mathlib_rev": (profile == PROFILE_MATHLIB).then_some(MATHLIB_REV),
             "created": created,
         }),
-        vec![ProvenanceSpan {
-            source: opts.path.display().to_string(),
-            passage_id: None,
-            start_line: None,
-            end_line: None,
-            content_hash: String::new(),
-            quote: None,
-        }],
+        vec![ProvenanceSpan::new(
+            opts.path.display().to_string(),
+            None,
+            None,
+            None,
+            String::new(),
+            None,
+        )],
         Coverage::empty(),
         {
             let mut notes = vec![

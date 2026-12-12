@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::location::BBox;
 use crate::EVIDENCE_SCHEMA;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,6 +56,41 @@ pub struct ProvenanceSpan {
     pub content_hash: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,
+    /// 1-based pages from DocLang `page_break` counting or Docling `prov.page_no`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages: Vec<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bbox: Option<BBox>,
+    /// 0-based table row when the span is a cell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row: Option<u32>,
+    /// 0-based table column when the span is a cell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub col: Option<u32>,
+}
+
+impl ProvenanceSpan {
+    pub fn new(
+        source: impl Into<String>,
+        passage_id: Option<String>,
+        start_line: Option<u32>,
+        end_line: Option<u32>,
+        content_hash: impl Into<String>,
+        quote: Option<String>,
+    ) -> Self {
+        Self {
+            source: source.into(),
+            passage_id,
+            start_line,
+            end_line,
+            content_hash: content_hash.into(),
+            quote,
+            pages: Vec::new(),
+            bbox: None,
+            row: None,
+            col: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -178,14 +214,14 @@ fn canonical_object(map: &Map<String, Value>) -> String {
 }
 
 pub fn file_provenance(path: &std::path::Path, bytes: &[u8]) -> ProvenanceSpan {
-    ProvenanceSpan {
-        source: path.display().to_string(),
-        passage_id: None,
-        start_line: None,
-        end_line: None,
-        content_hash: format!("sha256:{}", sha256_hex(bytes)),
-        quote: None,
-    }
+    ProvenanceSpan::new(
+        path.display().to_string(),
+        None,
+        None,
+        None,
+        format!("sha256:{}", sha256_hex(bytes)),
+        None,
+    )
 }
 
 #[cfg(test)]

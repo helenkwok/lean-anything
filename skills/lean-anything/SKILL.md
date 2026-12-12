@@ -33,7 +33,20 @@ The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = fa
    lean-anything ingest <source> --out <manifest> --json
    ```
 
-   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. A `.dmn` source also has `decisions`: ids, hit policy, columns, rules, and parsed unary tests, each with a line span and `sha256`. Re-run ingest after every source edit. `gate` fails when the manifest hash or the decision list is stale.
+   Markdown, `.dmn` (OMG DMN 1.6), `.dclg` (DocLang), and DoclingDocument JSON are parsed natively. For a PDF, Office file, HTML, LaTeX, XBRL, or image, either pass a pre-converted `.dclg` / DoclingDocument JSON, or let ingest call Docling:
+
+   ```bash
+   lean-anything ingest policy.pdf --out ingest/manifest.json --json \
+     --docling-url http://127.0.0.1:5001
+   # or: --docling-bin docling
+   # or: --converter docling   # also when `docling` is already on PATH
+   ```
+
+   Unchanged bytes are served from `.lean-anything/cache/docling/<sha256>.dclg` (or `.json` with `--docling-to json`) and Docling is not run again. If neither backend is configured, the Evidence `limitations` say how to install `docling`, point at `docling-serve`, or pass `.dclg` / JSON yourself.
+
+   You can also run Docling's MCP server next to this one (`uvx --from=docling-mcp docling-mcp-server --transport stdio`). Docling converts the raw file; then call this server's `ingest` tool on the `.dclg` or DoclingDocument JSON it wrote.
+
+   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. A `.dmn` source also has `decisions`: ids, hit policy, columns, rules, and parsed unary tests, each with a line span and `sha256`. For DocLang and DoclingDocument passages, also trust `section_path`, `pages`, `bbox` (`x0`,`y0`,`x1`,`y1`,`coord_origin`), `row`/`col` on table cells, and `formula` (the raw formula text). Re-run ingest after every source edit. `gate` fails when the manifest hash or the decision list is stale. A raw file that went through Docling is freshness-checked by the source bytes' SHA-256; native Markdown, `.dmn`, `.dclg`, and DoclingDocument JSON are re-parsed.
 
 2. Import `LeanAnything`. For each normative passage, add a `Rule` whose `ref.quote` is exactly `text` and whose `ref.contentHash` is the SHA-256 hex of that quote (no `sha256:` prefix). Map cues:
 
@@ -100,7 +113,7 @@ Every `--json` response is one object:
 - `id` — `sha256:` of the canonical record. It changes when the result changes and stays put when you repeat the command.
 - `status` — `pass`, `fail`, or `unknown`.
 - `authority` — `KernelProved`, `ExecutableCheck`, `AgentReviewed`, `Contestable`.
-- `provenance` — source paths, passage ids, line spans, content hashes.
+- `provenance` — source paths, passage ids, line spans, content hashes, and, when the source has them, `pages`, `bbox`, `row`, and `col`.
 - `coverage` — `covered`, `total`, `basis_points` (10000 is complete).
 - `limitations` — what this tool did not establish.
 - `unknowns` — checks that did not run.

@@ -63,6 +63,41 @@ lean-anything gate   /tmp/my-policy --json
 
 `gate` exits `0` on success and non-zero on failure. `--json` prints only the Evidence record. The same operations are MCP tools when you run `lean-anything mcp` (stdio, newline-delimited JSON-RPC, with Content-Length framing accepted).
 
+## DocLang and Docling
+
+`lean-anything` parses two structured document formats itself, with no Python in the binary:
+
+- **DocLang** (`.dclg`), the XML markup from [doclang](https://github.com/doclang-project/doclang). Headings, paragraphs, lists, tables (OTSL cells), formulas, and code become passages. `<location value>` runs of 4 or 8 integers become a top-left bounding box (eight values are a clockwise quadrilateral). `<loc_N>` tokens are accepted too. Each `<page_break/>` advances a 1-based page counter.
+- **DoclingDocument JSON** (`schema_name` is `DoclingDocument`). The `body` `$ref` tree is walked in order. `prov.page_no` and `bbox` (`l`, `t`, `r`, `b`, `coord_origin`) land on the passage, and table cells keep `start_row_offset_idx` / `start_col_offset_idx`.
+
+Markdown and plain text are unchanged. New manifest and Evidence fields (`section_path`, `pages`, `bbox`, `row`, `col`, `formula`) are omitted when empty, so existing manifests stay valid. A Lean `SourceSpan` can carry the same `pages`, `bbox`, `row`, and `col`, all defaulted, so current `span := none` rules still elaborate.
+
+Raw formats (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.tex`, `.xbrl`, `.odt`, `.epub`, images, and others) are not parsed in-process. `ingest` hashes the file, checks `.lean-anything/cache/docling/<sha256>.dclg` (or `.json`), and on a miss calls one optional backend:
+
+1. **docling-serve**, when `--docling-url` or `LEAN_ANYTHING_DOCLING_URL` is set. The client `POST`s the file to `{url}/v1/convert/file` and reads `doclang_content` or `json_content`.
+2. **The `docling` CLI**, from `--docling-bin`, `LEAN_ANYTHING_DOCLING_BIN`, or `PATH`. The invocation is `docling --quiet --to doclang|json --output-file <cache> <source>`.
+
+A URL wins when both are set. If neither is available, ingest returns Evidence status `unknown` and names three fixes: install `docling`, point at `docling-serve`, or pass a `.dclg` / DoclingDocument JSON file you already converted. `--converter docling` forces that bridge even for a file that could be parsed natively. `--docling-to json` asks Docling for DoclingDocument JSON instead of DocLang.
+
+Docling's own MCP server can sit beside this one. It converts the raw file; `lean-anything mcp` then ingests the result and runs the Lean gate:
+
+```json
+{
+  "mcpServers": {
+    "docling": {
+      "command": "uvx",
+      "args": ["--from=docling-mcp", "docling-mcp-server", "--transport", "stdio"]
+    },
+    "lean-anything": {
+      "command": "lean-anything",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Ask Docling to convert the PDF into a DoclingDocument (or export `.dclg` with the CLI / `docling-serve`). Then call lean-anything's `ingest` tool on that file. The two servers stay separate: this binary never embeds Docling.
+
 ## Verified example
 
 `examples/corporate-travel-expense` formalizes a travel-and-expense policy: receipt, manager, and director thresholds, meal caps, an alcohol prohibition with a notwithstanding permission, a CFO waiver, a penalty, a proved 67-cent versus 65-cent mileage discrepancy, a declared gap for taxi fares, and `decide`d boundary tests at the threshold and at ±1.
@@ -86,7 +121,7 @@ A passing gate on this example is `Contestable` on purpose: the mileage countere
 | Command | What it does |
 | --- | --- |
 | `init <dir> --name <Name> [--profile core\|mathlib] [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. `mathlib` also requires `mathlib` at `v4.36.0`. |
-| `ingest <file> [--out manifest.json]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions: hit policy, columns, rules, FEEL unary tests, annotations, source spans, and SHA-256 hashes. |
+| `ingest <file> [--out manifest.json] [--converter docling] [--docling-url URL] [--docling-bin PATH] [--docling-to doclang\|json] [--cache-dir DIR]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions. DocLang (`.dclg`) and DoclingDocument JSON keep section paths, pages, bounding boxes, table cells, and formulas. Raw PDF, Office, HTML, LaTeX, XBRL, and image files go through an optional Docling bridge. |
 | `check <file-or-project>` | Elaborates a file on the persistent Lean server, or builds a project with `lake build --wfail`. Falls back to `lake env lean` if the server cannot start. |
 | `goals <file> --line N --column N` | `$/lean/plainGoal` and `$/lean/plainTermGoal`. Lines and columns are 1-based. |
 | `hover <file> --line N --column N` | Elaborator hover type. |
