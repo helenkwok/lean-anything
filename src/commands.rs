@@ -116,12 +116,14 @@ pub fn init_project(
     name: &str,
     lean_lib: Option<&Path>,
     force: bool,
+    profile: &str,
 ) -> Result<ToolOutput> {
     let evidence = init::scaffold(InitOptions {
         path,
         name,
         lean_lib,
         force,
+        profile,
     })?;
     Ok(finish(evidence))
 }

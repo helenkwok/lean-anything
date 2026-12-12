@@ -2,6 +2,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
@@ -37,3 +38,32 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets -- -D warnings
           cargo test
+
+  mathlib:
+    name: mathlib profile
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git config http.https://github.com/.extraheader "AUTHORIZATION: basic ${auth}"
+          branch="${{ github.head_ref || github.ref_name }}"
+          git fetch --no-tags --prune --depth=1 origin \
+            "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+          git checkout --detach "refs/remotes/origin/${branch}"
+          git config --unset-all http.https://github.com/.extraheader || true
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Lean
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Mathlib example gate
+        run: |
+          cargo build --release
+          ./target/release/lean-anything gate examples/triangular-distribution

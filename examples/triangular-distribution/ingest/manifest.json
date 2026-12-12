@@ -1,0 +1,303 @@
+{
+  "schema": "lean-anything.ingest/v0.1",
+  "source": "sources/moments.md",
+  "source_hash": "sha256:099e69d71273c1b496f9038e0467885adf1506f58fe2ad21780a10257d59b3e8",
+  "title": "Triangular service-time moments",
+  "passages": [
+    {
+      "id": "doc/p-1",
+      "parent": "doc",
+      "heading": null,
+      "kind": "paragraph",
+      "level": 0,
+      "text": "The mean, second moment, and variance below are the closed forms for a triangular service time with minimum a, mode c, and maximum b, where a is less than c and c is less than b. They are the moment formulas used to check a three-point service-time estimate.",
+      "content_hash": "sha256:551cceaac1f55682eed20f2189c04e7d35d4ef4b2b78c098706477569e62759f",
+      "start_line": 3,
+      "end_line": 3,
+      "numbers": [],
+      "comparators": [
+        {
+          "kind": "lt",
+          "raw": "less than",
+          "value": null,
+          "line": 3
+        },
+        {
+          "kind": "lt",
+          "raw": "less than",
+          "value": null,
+          "line": 3
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-1",
+      "parent": "doc",
+      "heading": "1. Density",
+      "kind": "section",
+      "level": 2,
+      "text": "1. Density",
+      "content_hash": "sha256:25125ccce7500601a67bc49df6ebdcb1f756cbcccf14ee94f057da466ffa8bed",
+      "start_line": 5,
+      "end_line": 5,
+      "numbers": [
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "structural",
+          "line": 5
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-1/cl-1.1",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The rising piece from the minimum to the mode must be 2 (x - a) / ((b - a) (c - a)), and the checked minimum is 1 minute.",
+      "content_hash": "sha256:7627f1cd00d17aaef667662b9fb73453686f83eda5e79d4b351883fbda36d57c",
+      "start_line": 7,
+      "end_line": 7,
+      "numbers": [
+        {
+          "raw": "1.1",
+          "canonical": "1.1",
+          "role": "structural",
+          "line": 7
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 7
+        },
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "quantity",
+          "line": 7
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 1 minute",
+          "value": "1",
+          "line": 7
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-1/cl-1.2",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The falling piece from the mode to the maximum must be 2 (b - x) / ((b - a) (b - c)), and the checked mode is 2 minutes.",
+      "content_hash": "sha256:d186edac19a860914cac5587656c67a8814846cfe38fcc931e322f4c7869bc6a",
+      "start_line": 9,
+      "end_line": 9,
+      "numbers": [
+        {
+          "raw": "1.2",
+          "canonical": "1.2",
+          "role": "structural",
+          "line": 9
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 9
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "quantity",
+          "line": 9
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 2 minutes",
+          "value": "2",
+          "line": 9
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2",
+      "parent": "doc",
+      "heading": "2. Moments",
+      "kind": "section",
+      "level": 2,
+      "text": "2. Moments",
+      "content_hash": "sha256:7deb10649e2133e7dcfa2e7fb485fdbbd7a266adf49a01329ab7ef5f4140788f",
+      "start_line": 11,
+      "end_line": 11,
+      "numbers": [
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "structural",
+          "line": 11
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-2/cl-2.1",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The mean must equal (a + b + c) / 3.",
+      "content_hash": "sha256:a135e208fee0026630e3e1ad1eb4a231062493d5b7604458450be640abd8cc5f",
+      "start_line": 13,
+      "end_line": 13,
+      "numbers": [
+        {
+          "raw": "2.1",
+          "canonical": "2.1",
+          "role": "structural",
+          "line": 13
+        },
+        {
+          "raw": "3",
+          "canonical": "3",
+          "role": "other",
+          "line": 13
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.2",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The second moment must equal (a^2 + b^2 + c^2 + ab + ac + bc) / 6.",
+      "content_hash": "sha256:19cffceddddfbecb58028244a37fa73646f910f02c46fa8cc68091a13a8edf49",
+      "start_line": 15,
+      "end_line": 15,
+      "numbers": [
+        {
+          "raw": "2.2",
+          "canonical": "2.2",
+          "role": "structural",
+          "line": 15
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 15
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 15
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 15
+        },
+        {
+          "raw": "6",
+          "canonical": "6",
+          "role": "other",
+          "line": 15
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.3",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The variance must equal (a^2 + b^2 + c^2 - ab - ac - bc) / 18, and the checked maximum is 4 minutes.",
+      "content_hash": "sha256:b04deebded8c73b4225803aef07ed18689c2b3806ca815d77ba76af38f216bf9",
+      "start_line": 17,
+      "end_line": 17,
+      "numbers": [
+        {
+          "raw": "2.3",
+          "canonical": "2.3",
+          "role": "structural",
+          "line": 17
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 17
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 17
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 17
+        },
+        {
+          "raw": "18",
+          "canonical": "18",
+          "role": "other",
+          "line": 17
+        },
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "quantity",
+          "line": 17
+        }
+      ],
+      "comparators": [
+        {
+          "kind": "eq",
+          "raw": "is 4 minutes",
+          "value": "4",
+          "line": 17
+        }
+      ],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    }
+  ]
+}

@@ -19,9 +19,11 @@ From the repo (or after `cargo install --path .`):
 
 ```bash
 lean-anything init <dir> --name <PascalOrKebab> --lean-lib <path-to-lean/LeanAnything>
+# mathematics that needs Mathlib:
+lean-anything init <dir> --name <PascalOrKebab> --profile mathlib --lean-lib <path-to-lean/LeanAnything>
 ```
 
-The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = false`, `warn.sorry = true`, `warningAsError = true`. If LeanAnything is not found, pass `--lean-lib`.
+The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = false`, `warn.sorry = true`, `warningAsError = true`. `--profile mathlib` also requires `mathlib` at `v4.36.0` and sets `allowNonModules = true`. `gate` runs `lake exe cache get` before the build. If LeanAnything is not found, pass `--lean-lib`. The default profile is `core` and must not require Mathlib.
 
 ## Loop
 
@@ -31,7 +33,7 @@ The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = fa
    lean-anything ingest <source> --out <manifest> --json
    ```
 
-   Markdown, `.dclg` (DocLang), and DoclingDocument JSON are parsed natively. For a PDF, Office file, HTML, LaTeX, XBRL, or image, either pass a pre-converted `.dclg` / DoclingDocument JSON, or let ingest call Docling:
+   Markdown, `.dmn` (OMG DMN 1.6), `.dclg` (DocLang), and DoclingDocument JSON are parsed natively. For a PDF, Office file, HTML, LaTeX, XBRL, or image, either pass a pre-converted `.dclg` / DoclingDocument JSON, or let ingest call Docling:
 
    ```bash
    lean-anything ingest policy.pdf --out ingest/manifest.json --json \
@@ -44,7 +46,7 @@ The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = fa
 
    You can also run Docling's MCP server next to this one (`uvx --from=docling-mcp docling-mcp-server --transport stdio`). Docling converts the raw file; then call this server's `ingest` tool on the `.dclg` or DoclingDocument JSON it wrote.
 
-   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. For DocLang and DoclingDocument passages, also trust `section_path`, `pages`, `bbox` (`x0`,`y0`,`x1`,`y1`,`coord_origin`), `row`/`col` on table cells, and `formula` (the raw formula text). Re-run ingest after every source edit. `gate` fails when the manifest hash is stale. A raw file that went through Docling is freshness-checked by the source bytes' SHA-256; native Markdown, `.dclg`, and DoclingDocument JSON are re-parsed.
+   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. A `.dmn` source also has `decisions`: ids, hit policy, columns, rules, and parsed unary tests, each with a line span and `sha256`. For DocLang and DoclingDocument passages, also trust `section_path`, `pages`, `bbox` (`x0`,`y0`,`x1`,`y1`,`coord_origin`), `row`/`col` on table cells, and `formula` (the raw formula text). Re-run ingest after every source edit. `gate` fails when the manifest hash or the decision list is stale. A raw file that went through Docling is freshness-checked by the source bytes' SHA-256; native Markdown, `.dmn`, `.dclg`, and DoclingDocument JSON are re-parsed.
 
 2. Import `LeanAnything`. For each normative passage, add a `Rule` whose `ref.quote` is exactly `text` and whose `ref.contentHash` is the SHA-256 hex of that quote (no `sha256:` prefix). Map cues:
 
@@ -83,6 +85,7 @@ The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = fa
    - `ConflictFinding` when two rules overlap.
    - `GapFinding` when the source names a hole.
    - `Counterexample` when two amounts in the source disagree. Set fidelity to `counterexample` and add a `contestable` entry.
+   - For a `.dmn` table, import `LeanAnything.Dmn` and define the `DecisionTable`. Prove `DmnOverlap` for a double match (`UNIQUE`, or `ANY` with different outputs), `DmnGap` for an input that matches nothing (cite the passage that states the hole), and `DmnBoundary` whose probes are the threshold and ±1. `evaluate` returns `.hit`, `.conflict`, `.miss`, or `.collected`. Put `.ge` / `.lt` / `.eq` on the same line as the numeral. Every decision, table, column, and rule id must appear as a Lean string, and the hit policy must appear as `.unique`, `.first`, `.priority`, `.any`, `.collect`, `.ruleOrder`, or `.outputOrder`.
 
 5. `:refine`. Run `lean-anything audit <project> --json`. For each entry in `result.failures`:
 
@@ -93,7 +96,10 @@ The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = fa
    - `quote is not a substring` — copy the passage `text` again.
    - `contentHash` mismatch — recompute SHA-256 of the quote.
    - `normative passages not cited` — cite them or add `out_of_scope` with a reason.
-   - `nonstandard axiom` — delete the axiom and prove the claim.
+   - `unaccounted dmn id` — copy that id into a Lean string in the table or the `Rule`.
+   - `unaccounted dmn hit policy` — set `hitPolicy := .unique` (or the constructor for that policy) in the model, once per table that uses it.
+   - `unaccounted dmn literal` — use the numeral, and for a comparator the constructor, outside comments and strings.
+   - `nonstandard axiom` — delete the axiom and prove the claim. The mathlib profile does not add axioms.
    - `sorry` / `admit` — close the proof. Do not suppress the warning.
 
    A `dismissals` entry (`class: quantity | comparator | override`, `key`, `reason`) is a last resort. It forces authority `Contestable`.
@@ -121,4 +127,4 @@ Every `--json` response is one object:
 
 ## Example
 
-`examples/corporate-travel-expense` is a complete run of this skill: 27 rules, witnesses, a boundary suite, an alcohol overlap, a taxi-cap gap, and a 67-versus-65 mileage counterexample. Use it as the shape of a finished project, then run `lean-anything gate` on your own project rather than copying its theorems.
+`examples/corporate-travel-expense` is a complete policy run: witnesses, a boundary suite, an overlap, a gap, and a mileage counterexample. `examples/clinic-routing-sla` is the DMN run, and `examples/triangular-distribution` is the mathlib-profile run. Use them as the shape of a finished project, then run `lean-anything gate` on your own project rather than copying their theorems.

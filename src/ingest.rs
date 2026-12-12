@@ -4,6 +4,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+use crate::dmn::{self, Decision};
+use crate::error::Result;
 use crate::evidence::sha256_hex;
 use crate::kinds::{canonical_number, ComparatorKind, OverrideKind};
 use crate::location::BBox;
@@ -115,12 +117,15 @@ pub struct Manifest {
     pub source_hash: String,
     pub title: Option<String>,
     pub passages: Vec<Passage>,
-    /// `doclang` or `docling_document`. Absent for Markdown and plain text.
+    /// `doclang` or `docling_document`. Absent for Markdown, plain text, and DMN.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
     /// Set when a Docling CLI or docling-serve conversion produced this manifest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversion: Option<ConversionRecord>,
+    /// OMG DMN 1.6 decisions. Empty unless the source is a `.dmn` file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decisions: Vec<Decision>,
 }
 
 /// How an external Docling conversion was obtained. Absent on native ingests.
@@ -277,11 +282,11 @@ static NUMBER_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\$?\d{1,3}(?:,\d{3})+(?:\.\d+)?|\$?\d+(?:\.\d+)?").expect("number regex")
 });
 static UNIT_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^\s*(dollars?|cents?|hours?|miles?|percent|%)\b").expect("unit regex")
+    Regex::new(r"(?i)^\s*(dollars?|cents?|hours?|minutes?|miles?|percent|%)\b").expect("unit regex")
 });
 static IS_DEF_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"(?i)\bis\s+(\$?\d{1,3}(?:,\d{3})+(?:\.\d+)?|\$?\d+(?:\.\d+)?)\s+(dollars?|cents?|hours?|miles?|percent|%)\b",
+        r"(?i)\bis\s+(\$?\d{1,3}(?:,\d{3})+(?:\.\d+)?|\$?\d+(?:\.\d+)?)\s+(dollars?|cents?|hours?|minutes?|miles?|percent|%)\b",
     )
     .expect("definition regex")
 });
@@ -301,6 +306,80 @@ static HEADING_INDEX_RE: LazyLock<Regex> =
 
 pub fn normalize_newlines(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+pub fn ingest_source(source_name: &str, original: &str) -> Result<Manifest> {
+    if dmn::is_dmn_source(source_name, original) {
+        let text = normalize_newlines(original);
+        let parsed = dmn::parse_dmn(&text)?;
+        return Ok(manifest_from_dmn(source_name, &text, parsed));
+    }
+    Ok(ingest_text(source_name, original))
+}
+
+fn manifest_from_dmn(source_name: &str, text: &str, parsed: dmn::ParsedDmn) -> Manifest {
+    let source_hash = format!("sha256:{}", sha256_hex(text.as_bytes()));
+    let passages = dmn::drafts(&parsed.decisions)
+        .into_iter()
+        .map(|draft| {
+            let mut numbers = Vec::new();
+            let mut comparators = Vec::new();
+            for fact in draft.facts {
+                numbers.push(ExtractedNumber {
+                    raw: fact.canonical.clone(),
+                    canonical: fact.canonical.clone(),
+                    role: NumberRole::Quantity,
+                    line: fact.line,
+                });
+                if let Some(kind) = fact.comparator {
+                    comparators.push(ExtractedComparator {
+                        kind,
+                        raw: fact.canonical.clone(),
+                        value: Some(fact.canonical),
+                        line: fact.line,
+                    });
+                }
+            }
+            Passage {
+                content_hash: format!("sha256:{}", sha256_hex(draft.text.as_bytes())),
+                id: draft.id,
+                parent: draft.parent,
+                heading: draft.heading,
+                kind: if draft.level <= 1 {
+                    PassageKind::Section
+                } else {
+                    PassageKind::Clause
+                },
+                level: draft.level,
+                text: draft.text,
+                start_line: draft.start_line,
+                end_line: draft.end_line,
+                numbers,
+                comparators,
+                overrides: Vec::new(),
+                cross_refs: Vec::new(),
+                normative: true,
+                section_path: Vec::new(),
+                pages: Vec::new(),
+                bbox: None,
+                row: None,
+                col: None,
+                row_span: None,
+                col_span: None,
+                formula: None,
+            }
+        })
+        .collect();
+    Manifest {
+        schema: MANIFEST_SCHEMA.to_string(),
+        source: source_name.to_string(),
+        source_hash,
+        title: parsed.title,
+        passages,
+        format: None,
+        conversion: None,
+        decisions: parsed.decisions,
+    }
 }
 
 pub fn ingest_text(source_name: &str, original: &str) -> Manifest {
@@ -428,6 +507,7 @@ pub fn ingest_text(source_name: &str, original: &str) -> Manifest {
         passages,
         format: None,
         conversion: None,
+        decisions: Vec::new(),
     }
 }
 

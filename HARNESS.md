@@ -4,7 +4,7 @@ This is the contract a host agent follows when it formalizes a document with `le
 
 ## Pipeline
 
-1. **Ingest.** `lean-anything ingest <source> --out ingest/manifest.json`. Markdown, DocLang (`.dclg`), and DoclingDocument JSON are parsed in process. A PDF or other raw office/HTML/LaTeX/XBRL/image file is converted by the optional Docling bridge (`--docling-url` / `docling-serve`, or `--docling-bin` / the `docling` CLI) and cached under `.lean-anything/cache/docling/<sha256>.dclg`. Read the manifest. Do not paraphrase passage text. Quotes in Lean are copied from `text`, and `contentHash` is the SHA-256 of that quote. When `pages`, `bbox`, `row`, or `col` are present, copy them onto `SourceSpan` if you cite geometry; they are optional and default to empty.
+1. **Ingest.** `lean-anything ingest <source> --out ingest/manifest.json`. Markdown, OMG DMN 1.6 (`.dmn`), DocLang (`.dclg`), and DoclingDocument JSON are parsed in process. A PDF or other raw office/HTML/LaTeX/XBRL/image file is converted by the optional Docling bridge (`--docling-url` / `docling-serve`, or `--docling-bin` / the `docling` CLI) and cached under `.lean-anything/cache/docling/<sha256>.dclg`. Read the manifest. Do not paraphrase passage text. Quotes in Lean are copied from `text`, and `contentHash` is the SHA-256 of that quote. For a decision table, also copy rule ids, the hit policy constructor, and every numeric unary-test literal into the Lean model. When `pages`, `bbox`, `row`, or `col` are present, copy them onto `SourceSpan` if you cite geometry; they are optional and default to empty.
 2. **Vocabulary and model.** One `Rule` per normative passage. Give it a stable `id`, a `RuleKind`, a `FidelityStatus`, a `PassageRef`, any `OverrideEdge`s, and `some amount` when the passage states one quantity. Define the operative condition as a `Formula` or a `Bool` built from `Amount`, so the boundary is exact.
 3. **Elaborate and repair.** `lean-anything check <file> --json`. On an error, `lean-anything goals <file> --line N --column N --json` at the `by` or `decide` and `lean-anything hover` on the identifier you do not understand. Fix the Lean. Repeat. The server is `lake serve`: the project elaborates once and later queries reuse `.olean` files.
 4. **Prove.** For every rule, a `NonVacuousWitness` whose formula holds on a concrete assignment (`by decide`). Then:
@@ -14,7 +14,17 @@ This is the contract a host agent follows when it formalizes a document with `le
    - **Counterexamples.** When two stated amounts disagree, a `Counterexample` with `distinct := by decide`, fidelity `counterexample`, and a `contestable` entry in `formalization.yaml`.
    - **Custom claims.** Any extra theorem the user asked for, still without `sorry`.
 5. **Audit.** `lean-anything audit <project> --json`. Read `failures` before editing. A `:refine` pass closes every unaccounted quantity, comparator pair, override, missing witness, and uncited passage. Prefer modeling the item. A `dismissals` entry is allowed only with a reason a reviewer can check, and it makes the result `Contestable`.
-6. **Gate.** `lean-anything gate <project> --json`. Done means status `pass` and an empty `failures` list.
+6. **Gate.** `lean-anything gate <project> --json`. Done means status `pass` and an empty `failures` list. A `mathlib` profile runs `lake exe cache get` before `lake build --wfail`.
+
+## Profiles
+
+`formalization.yaml` `profile` is `core` or `mathlib`. `core` is the default: Lean `v4.36.0`, no Mathlib requirement, same strict Lake options. `mathlib` keeps that Lean pin and requires `mathlib` at `rev = "v4.36.0"`, with `allowNonModules = true` so the project can import Mathlib beside `LeanAnything`. Create it with `lean-anything init <dir> --name <Name> --profile mathlib`. The axiom allowlist does not grow with the profile.
+
+## Decision tables
+
+A DMN manifest's `decisions` list is part of the freshness check. `gate` fails when a decision id, table id, column id, or rule id is missing from Lean string literals, when a hit policy constructor is missing (`.unique`, `.first`, `.priority`, `.any`, `.collect`, `.ruleOrder`, `.outputOrder`), or when a numeric literal or comparator from a unary test or output is unaccounted for.
+
+Model the table with `LeanAnything.Dmn`. `evaluate` implements every hit policy, including COLLECT aggregation `sum`, `count`, `min`, and `max`. Prove an overlap with `DmnOverlap`, a gap with `DmnGap` (quote and `contentHash` required), and threshold ±1 probes with `DmnBoundary`. Those three satisfy `require_conflict_check`, `require_gap_check`, and `require_boundary_suite`. Unary tests are `decide`d: `-`, comparisons, half-open intervals, `not`, `and`, and `or`. A concrete input is the witness; do not claim completeness of an infinite domain without one.
 
 ## Definition of done
 

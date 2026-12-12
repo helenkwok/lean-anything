@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::doclang;
 use crate::docling_document::{self, is_docling_document};
 use crate::evidence::sha256_hex;
-use crate::ingest::{ingest_text, Manifest};
+use crate::ingest::{ingest_source, Manifest};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SourceClass {
@@ -35,6 +35,9 @@ const DOCLING_EXTENSIONS: &[&str] = &[
 
 pub fn classify(path: &Path, bytes: &[u8]) -> SourceClass {
     let ext = extension(path);
+    if ext == "dmn" {
+        return SourceClass::Markdown;
+    }
     if ext == "dclg" {
         return SourceClass::DocLang;
     }
@@ -64,7 +67,10 @@ pub fn fresh_manifest(source_name: &str, bytes: &[u8]) -> Freshness {
     let path = Path::new(source_name);
     match classify(path, bytes) {
         SourceClass::Markdown => match std::str::from_utf8(bytes) {
-            Ok(text) => Freshness::Parsed(Box::new(ingest_text(source_name, text))),
+            Ok(text) => match ingest_source(source_name, text) {
+                Ok(manifest) => Freshness::Parsed(Box::new(manifest)),
+                Err(err) => Freshness::Invalid(err.to_string()),
+            },
             Err(_) => Freshness::Invalid(format!("source `{source_name}` is not valid UTF-8")),
         },
         SourceClass::DocLang => match std::str::from_utf8(bytes) {

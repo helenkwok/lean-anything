@@ -32,6 +32,7 @@ pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifes
         passages: parser.passages,
         format: Some("doclang".to_string()),
         conversion: None,
+        decisions: Vec::new(),
     })
 }
 

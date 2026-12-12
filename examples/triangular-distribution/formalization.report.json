@@ -1,0 +1,218 @@
+{
+  "id": "sha256:12a7bbec461090b88ec92be5b1c4a63c116828afd17696afef78b2b0e5bb9422",
+  "schema": "lean-anything.evidence/v0.1",
+  "tool": "gate",
+  "subject": "examples/triangular-distribution",
+  "status": "pass",
+  "authority": "KernelProved",
+  "result": {
+    "audit": {
+      "admit": [],
+      "axiom_dependencies": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.checked_mean_value"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.checked_second_value"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.fallingWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.meanWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.mean_from_pieces"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.momentBoundaries"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.risingWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.secondWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.second_moment_from_pieces"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.symmetric_mean"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.varianceWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "TriangularDistribution.variance_from_moments"
+        }
+      ],
+      "boundary_suites": [
+        "TriangularDistribution.momentBoundaries"
+      ],
+      "conflicts": [],
+      "contestable": [],
+      "counterexamples": [],
+      "custom_axioms": [],
+      "dismissed": [],
+      "expectation_failures": [],
+      "failures": [],
+      "gaps": [],
+      "missing_witnesses": [],
+      "model_only_quantities": [
+        "0",
+        "12",
+        "18",
+        "3",
+        "35",
+        "6",
+        "7",
+        "8"
+      ],
+      "nonstandard_axioms": [],
+      "rules": [
+        "rising_density",
+        "falling_density",
+        "triangular_mean",
+        "triangular_second_moment",
+        "triangular_variance"
+      ],
+      "sorry": [],
+      "traceability_failures": [],
+      "unaccounted_comparators": [],
+      "unaccounted_overrides": [],
+      "unaccounted_quantities": [],
+      "uncited_passages": [],
+      "unknowns": [],
+      "vacuous": [],
+      "witnesses": [
+        "rising_density",
+        "falling_density",
+        "triangular_mean",
+        "triangular_second_moment",
+        "triangular_variance"
+      ]
+    },
+    "build": {
+      "errors": [],
+      "exit_code": 0,
+      "ok": true,
+      "warnings": []
+    },
+    "failures": [],
+    "yaml_errors": []
+  },
+  "provenance": [
+    {
+      "source": "examples/triangular-distribution/sources/moments.md",
+      "content_hash": "sha256:099e69d71273c1b496f9038e0467885adf1506f58fe2ad21780a10257d59b3e8"
+    },
+    {
+      "source": "sources/moments.md",
+      "passage_id": "doc/sec-1/cl-1.1",
+      "start_line": 7,
+      "end_line": 7,
+      "content_hash": "sha256:7627f1cd00d17aaef667662b9fb73453686f83eda5e79d4b351883fbda36d57c"
+    },
+    {
+      "source": "sources/moments.md",
+      "passage_id": "doc/sec-1/cl-1.2",
+      "start_line": 9,
+      "end_line": 9,
+      "content_hash": "sha256:d186edac19a860914cac5587656c67a8814846cfe38fcc931e322f4c7869bc6a"
+    },
+    {
+      "source": "sources/moments.md",
+      "passage_id": "doc/sec-2/cl-2.1",
+      "start_line": 13,
+      "end_line": 13,
+      "content_hash": "sha256:a135e208fee0026630e3e1ad1eb4a231062493d5b7604458450be640abd8cc5f"
+    },
+    {
+      "source": "sources/moments.md",
+      "passage_id": "doc/sec-2/cl-2.2",
+      "start_line": 15,
+      "end_line": 15,
+      "content_hash": "sha256:19cffceddddfbecb58028244a37fa73646f910f02c46fa8cc68091a13a8edf49"
+    },
+    {
+      "source": "sources/moments.md",
+      "passage_id": "doc/sec-2/cl-2.3",
+      "start_line": 17,
+      "end_line": 17,
+      "content_hash": "sha256:b04deebded8c73b4225803aef07ed18689c2b3806ca815d77ba76af38f216bf9"
+    }
+  ],
+  "coverage": {
+    "covered": 5,
+    "total": 5,
+    "basis_points": 10000
+  },
+  "limitations": [
+    "The text scanner recognizes `--` comments, nested `/- -/` comments, and ordinary string literals. It does not expand macros. `lake build` with `warn.sorry` and `warningAsError` is the backstop for an elaborated sorry.",
+    "Axiom dependencies are read by importing cached .olean files in one `lake env lean` process. The specification is not re-elaborated once per claim.",
+    "A formula variable with no assignment does not hold. Witnesses must supply every variable they mention.",
+    "Comparator accounting pairs a constructor or operator with numeric literals on the same Lean line, outside comments and strings. Quantities inside quotation marks do not count as modeled.",
+    "gate combines strict `lake build --wfail`, formalization.yaml validation, and audit. A passing gate with authority Contestable has kernel-checked proofs and an explicit disagreement or dismissal."
+  ],
+  "unknowns": []
+}

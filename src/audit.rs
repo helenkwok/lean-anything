@@ -53,6 +53,12 @@ pub struct AuditReport {
     pub counterexamples: Vec<String>,
     pub expectation_failures: Vec<String>,
     pub contestable: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unaccounted_dmn_ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unaccounted_dmn_hit_policies: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unaccounted_dmn_literals: Vec<String>,
 }
 
 pub struct PreparedAudit {
@@ -186,6 +192,40 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
     {
         failures.push("a dismissal does not match an unaccounted source item".to_string());
     }
+
+    let dmn_gaps =
+        if let Some(manifest) = manifest.as_ref().filter(|item| !item.decisions.is_empty()) {
+            let mut literals = BTreeSet::new();
+            let mut masked = String::new();
+            for (_, source) in &files {
+                literals.extend(crate::scan::string_literals(source));
+                masked.push_str(&crate::scan::mask_comments_and_strings(source));
+                masked.push('\n');
+            }
+            let gaps = crate::dmn::dmn_gaps(
+                &manifest.decisions,
+                &literals,
+                &masked,
+                &scan.model.quantities,
+                &scan.model.pairs,
+            );
+            for id in &gaps.missing_ids {
+                failures.push(format!("unaccounted dmn id {id}"));
+            }
+            for policy in &gaps.missing_hit_policies {
+                failures.push(format!("unaccounted dmn hit policy {policy}"));
+            }
+            for literal in &gaps.missing_literals {
+                failures.push(format!("unaccounted dmn literal {literal}"));
+            }
+            gaps
+        } else {
+            crate::dmn::DmnGaps {
+                missing_ids: Vec::new(),
+                missing_hit_policies: Vec::new(),
+                missing_literals: Vec::new(),
+            }
+        };
 
     let witness_ids: HashSet<&str> = scan
         .witnesses
@@ -355,6 +395,9 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
         counterexamples: names(&scan.counterexamples),
         expectation_failures,
         contestable,
+        unaccounted_dmn_ids: dmn_gaps.missing_ids,
+        unaccounted_dmn_hit_policies: dmn_gaps.missing_hit_policies,
+        unaccounted_dmn_literals: dmn_gaps.missing_literals,
     };
     let provenance = provenance_for(project, manifest.as_ref());
     let limitations = AUDIT_LIMITATIONS
