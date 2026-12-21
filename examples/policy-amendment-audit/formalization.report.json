@@ -1,0 +1,445 @@
+{
+  "id": "sha256:d8b047e0ca6d011221d44faec20405d9352e799a427c1313b6c0a242e6496d36",
+  "schema": "lean-anything.evidence/v0.1",
+  "tool": "gate",
+  "subject": "examples/policy-amendment-audit",
+  "status": "pass",
+  "authority": "KernelProved",
+  "result": {
+    "audit": {
+      "admit": [],
+      "axiom_dependencies": [
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.ambiguousRefWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.ambiguous_is_not_a_fault"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.amendment1InvoicesWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.amendment2InvoicesWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.annexDutyWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.archiveRefWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.baseContractsWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.baseInvoicesWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.citeRegimes"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.cite_amend1"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.cite_amend2"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.cite_base"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.cite_before"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.cite_void"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.contractRefWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.coverRegimes"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.coveredRecordWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.danglingRef"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.definedInCircle"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.instrument_status_matches"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.invoices_not_yet_in_force"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.lost_manual_is_not_a_fault"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.missing_shape_is_not_a_fault"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.onlyBrokenRefs"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.previousParagraphWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.regimeTrace"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.restored_invoice_in_force"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.retainedRecordWitness"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.rulesAt_agrees"
+        },
+        {
+          "axioms": [
+            "propext",
+            "Classical.choice",
+            "Quot.sound"
+          ],
+          "constant": "PolicyAmendmentAudit.voidRestoresWitness"
+        },
+        {
+          "axioms": [
+            "propext"
+          ],
+          "constant": "PolicyAmendmentAudit.voiding_restores_amendment1"
+        }
+      ],
+      "boundary_suites": [],
+      "circular_definitions": [
+        "PolicyAmendmentAudit.definedInCircle"
+      ],
+      "completeness_checks": [
+        "PolicyAmendmentAudit.onlyBrokenRefs"
+      ],
+      "conflicts": [],
+      "contestable": [],
+      "counterexamples": [],
+      "cross_ref_faults": [
+        "PolicyAmendmentAudit.danglingRef"
+      ],
+      "custom_axioms": [],
+      "dismissed": [],
+      "expectation_failures": [],
+      "failures": [],
+      "gaps": [],
+      "in_force_traces": [
+        "PolicyAmendmentAudit.regimeTrace"
+      ],
+      "missing_witnesses": [],
+      "model_only_quantities": [
+        "0",
+        "1",
+        "12",
+        "2",
+        "2019",
+        "2020",
+        "2022",
+        "2024",
+        "2025",
+        "3",
+        "31",
+        "5",
+        "6"
+      ],
+      "nonstandard_axioms": [],
+      "rules": [
+        "covered-record",
+        "retained-record",
+        "base-invoices",
+        "base-contracts",
+        "amendment-1-invoices",
+        "amendment-2-invoices",
+        "void-restores",
+        "archive-ref",
+        "previous-paragraph",
+        "ambiguous-ref",
+        "contract-ref",
+        "annex-duty"
+      ],
+      "sorry": [],
+      "traceability_failures": [],
+      "unaccounted_comparators": [],
+      "unaccounted_overrides": [],
+      "unaccounted_quantities": [],
+      "uncited_passages": [],
+      "unknowns": [],
+      "vacuous": [],
+      "witnesses": [
+        "covered-record",
+        "retained-record",
+        "base-invoices",
+        "base-contracts",
+        "amendment-1-invoices",
+        "amendment-2-invoices",
+        "void-restores",
+        "archive-ref",
+        "previous-paragraph",
+        "ambiguous-ref",
+        "contract-ref",
+        "annex-duty"
+      ]
+    },
+    "build": {
+      "errors": [],
+      "exit_code": 0,
+      "ok": true,
+      "warnings": []
+    },
+    "failures": [],
+    "yaml_errors": []
+  },
+  "provenance": [
+    {
+      "source": "examples/policy-amendment-audit/examples/policy-amendment-audit/sources/policy.md",
+      "content_hash": "sha256:4a28f325bc027398d081ebddc5bfe9c9ffb77d1bab23705f309f1861cfb68ca4"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-1/cl-1.1",
+      "start_line": 5,
+      "end_line": 5,
+      "content_hash": "sha256:8d3f4caa69ef80a7033191c9ef5737d1368f51d9c7f098cb2345b803b1041fe4"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-1/cl-1.2",
+      "start_line": 7,
+      "end_line": 7,
+      "content_hash": "sha256:45e64379c35497066865a8f60d72a10997fce5f2a27872dc948be10f5278fb9f"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.1",
+      "start_line": 11,
+      "end_line": 11,
+      "content_hash": "sha256:941a670e667677344ca043612da73f039bdd37ee6b8bb80959c19c5c45e29eb7"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-2/cl-2.2",
+      "start_line": 13,
+      "end_line": 13,
+      "content_hash": "sha256:4c07649b19ffb129f8e96e148f699054696d56289d6ac76be8eee2ae47739e4e"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-3/cl-3.1",
+      "start_line": 17,
+      "end_line": 17,
+      "content_hash": "sha256:4dfb742986610a22d00262af25bb75e9fd97292fe0f465e65184157ae67fcde4"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-4/cl-4.1",
+      "start_line": 21,
+      "end_line": 21,
+      "content_hash": "sha256:e70aa453e658c8188dec79c744cef91ba9063c4b665c7ae27abd709bf5d78e7b"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-4/cl-4.2",
+      "start_line": 23,
+      "end_line": 23,
+      "content_hash": "sha256:634f5ee6455c3c8564905bbf5fde3042fd5414cbd152c4d1512a13132ebbec93"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.1",
+      "start_line": 27,
+      "end_line": 27,
+      "content_hash": "sha256:6cf3097a85d9261be8b7a35fb6c7db23d4e4444ae7cffcf374085d1b8f8c9c44"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.2",
+      "start_line": 29,
+      "end_line": 29,
+      "content_hash": "sha256:428fca7edb05045ae874e5912c7eda0d3fe5ef327eb43ea509580bc5b23d59c0"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.3",
+      "start_line": 31,
+      "end_line": 31,
+      "content_hash": "sha256:9144fce6b579d99eb73c58b0e81d63d2f4654e4f25e4870f35edd6b97d4be4b4"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.4",
+      "start_line": 33,
+      "end_line": 33,
+      "content_hash": "sha256:39b7db47dcf8a6c44a848ddd8068e38d8c5477dd378052ebd9cafcb8e0092f3c"
+    },
+    {
+      "source": "examples/policy-amendment-audit/sources/policy.md",
+      "passage_id": "doc/sec-5/cl-5.5",
+      "start_line": 35,
+      "end_line": 35,
+      "content_hash": "sha256:2c4ebf10c5ac6ed03890fa322b1f59404ed0dc5a7539cbac3908bada99d2cea2"
+    }
+  ],
+  "coverage": {
+    "covered": 12,
+    "total": 12,
+    "basis_points": 10000
+  },
+  "limitations": [
+    "The text scanner recognizes `--` comments, nested `/- -/` comments, and ordinary string literals. It does not expand macros. `lake build` with `warn.sorry` and `warningAsError` is the backstop for an elaborated sorry.",
+    "Axiom dependencies are read by importing cached .olean files in one `lake env lean` process. The specification is not re-elaborated once per claim.",
+    "A formula variable with no assignment does not hold. Witnesses must supply every variable they mention.",
+    "Comparator accounting pairs a constructor or operator with numeric literals on the same Lean line, outside comments and strings. Quantities inside quotation marks do not count as modeled.",
+    "gate combines strict `lake build --wfail`, formalization.yaml validation, and audit. A passing gate with authority Contestable has kernel-checked proofs and an explicit disagreement or dismissal."
+  ],
+  "unknowns": []
+}

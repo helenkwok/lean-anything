@@ -1,0 +1,15 @@
+name = "PolicyAmendmentAudit"
+version = "0.1.0"
+defaultTargets = ["PolicyAmendmentAudit"]
+
+[leanOptions]
+autoImplicit = false
+warn.sorry = true
+warningAsError = true
+
+[[require]]
+name = "LeanAnything"
+path = "../../lean/LeanAnything"
+
+[[lean_lib]]
+name = "PolicyAmendmentAudit"

@@ -66,6 +66,10 @@ pub struct ProjectScan {
     pub conflicts: Vec<NamedDecl>,
     pub gaps: Vec<NamedDecl>,
     pub counterexamples: Vec<NamedDecl>,
+    pub cross_ref_faults: Vec<NamedDecl>,
+    pub circular_definitions: Vec<NamedDecl>,
+    pub completeness_checks: Vec<NamedDecl>,
+    pub in_force_traces: Vec<NamedDecl>,
     pub axiom_constants: Vec<String>,
     pub model: ModelFacts,
 }
@@ -85,6 +89,10 @@ pub fn scan_sources(files: &[(String, String)]) -> ProjectScan {
         conflicts: Vec::new(),
         gaps: Vec::new(),
         counterexamples: Vec::new(),
+        cross_ref_faults: Vec::new(),
+        circular_definitions: Vec::new(),
+        completeness_checks: Vec::new(),
+        in_force_traces: Vec::new(),
         axiom_constants: Vec::new(),
         model: ModelFacts {
             quantities: BTreeSet::new(),
@@ -432,6 +440,22 @@ fn classify_decl(
             block,
             is_trivial_proof(block),
         ));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "FaultWitness") {
+        scan.cross_ref_faults
+            .push(named(file, line, name, qualified, block, vacuous));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "CircularWitness") {
+        scan.circular_definitions
+            .push(named(file, line, name, qualified, block, vacuous));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "CompletenessCheck") {
+        scan.completeness_checks
+            .push(named(file, line, name, qualified, block, vacuous));
+        scan.axiom_constants.push(qualified.to_string());
+    } else if has_type(block, "InForceTrace") {
+        scan.in_force_traces
+            .push(named(file, line, name, qualified, block, vacuous));
         scan.axiom_constants.push(qualified.to_string());
     }
 }
@@ -923,6 +947,70 @@ end Sample
             .axiom_constants
             .iter()
             .any(|name| name == "Sample.receiptThresholdWitness"));
+        assert!(scan.cross_ref_faults.is_empty());
+        assert!(scan.circular_definitions.is_empty());
+        assert!(scan.completeness_checks.is_empty());
+        assert!(scan.in_force_traces.is_empty());
+    }
+
+    #[test]
+    fn scanner_records_cross_ref_and_timeline_witnesses() {
+        let source = r#"
+namespace Policy
+
+def danglingRef : FaultWitness where
+  description := "Every reading of clause 9 fails."
+  proved := by decide
+
+def definedInCircle : CircularWitness where
+  description := "covered record and retained record define each other."
+  noOrder := circular_no_topological_order
+
+def onlyTheseRefs : CompletenessCheck where
+  description := "The bad list is exactly the failing citations."
+  exact := by decide
+
+def regimeTrace : InForceTrace where
+  description := "Quotes and coverage hold on every date."
+  citesHold := rules_cite_text_in_force_of_regimes
+  coversHold := rules_cover_text_of_regimes
+
+end Policy
+"#;
+        let scan = scan_sources(&[("Policy.lean".to_string(), source.to_string())]);
+        assert_eq!(
+            scan.cross_ref_faults
+                .iter()
+                .map(|item| item.qualified.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Policy.danglingRef"]
+        );
+        assert_eq!(
+            scan.circular_definitions
+                .iter()
+                .map(|item| item.qualified.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Policy.definedInCircle"]
+        );
+        assert_eq!(
+            scan.completeness_checks
+                .iter()
+                .map(|item| item.qualified.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Policy.onlyTheseRefs"]
+        );
+        assert_eq!(
+            scan.in_force_traces
+                .iter()
+                .map(|item| item.qualified.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Policy.regimeTrace"]
+        );
+        assert!(scan.rules.is_empty());
+        assert!(scan
+            .axiom_constants
+            .iter()
+            .any(|name| name == "Policy.danglingRef"));
     }
 
     #[test]

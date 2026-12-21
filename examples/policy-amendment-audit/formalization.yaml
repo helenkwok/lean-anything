@@ -1,0 +1,29 @@
+schema: lean-anything/v0.1
+name: policy-amendment-audit
+description: >
+  A versioned records policy. Amendment 2 is voided and Amendment 1 returns.
+  Cross-reference faults, a circular definition, an exact failure list, and
+  in-force traceability are kernel-checked.
+source: sources/policy.md
+manifest: ingest/manifest.json
+profile: core
+toolchain: leanprover/lean4:v4.36.0
+modules:
+  - PolicyAmendmentAudit
+expectations:
+  require_full_coverage: true
+  require_boundary_suite: false
+  require_conflict_check: false
+  require_gap_check: false
+  require_counterexample: false
+  require_cross_ref_fault: true
+  require_circular_definition: true
+  require_completeness_check: true
+  require_in_force_trace: true
+standard_axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+dismissals: []
+contestable: []
+out_of_scope: []

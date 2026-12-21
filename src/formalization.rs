@@ -71,6 +71,18 @@ pub struct Expectations {
     pub require_gap_check: bool,
     #[serde(default)]
     pub require_counterexample: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub require_cross_ref_fault: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub require_circular_definition: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub require_completeness_check: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub require_in_force_trace: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 fn yes() -> bool {
@@ -85,6 +97,10 @@ impl Default for Expectations {
             require_conflict_check: false,
             require_gap_check: false,
             require_counterexample: false,
+            require_cross_ref_fault: false,
+            require_circular_definition: false,
+            require_completeness_check: false,
+            require_in_force_trace: false,
         }
     }
 }
@@ -343,5 +359,30 @@ pub fn fresh_formalization(name: &str, module: &str, profile: &str) -> Formaliza
         dismissals: Vec::new(),
         contestable: Vec::new(),
         out_of_scope: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Formalization;
+
+    #[test]
+    fn omitted_cross_ref_expectations_stay_off() {
+        let yaml = r#"
+schema: lean-anything/v0.1
+name: sample
+source: sources/document.md
+manifest: ingest/manifest.json
+toolchain: leanprover/lean4:v4.36.0
+modules: [Sample]
+"#;
+        let form: Formalization = serde_yaml::from_str(yaml).expect("parse");
+        assert!(form.expectations.require_full_coverage);
+        assert!(!form.expectations.require_cross_ref_fault);
+        assert!(!form.expectations.require_circular_definition);
+        assert!(!form.expectations.require_completeness_check);
+        assert!(!form.expectations.require_in_force_trace);
+        let written = serde_yaml::to_string(&form.expectations).expect("write");
+        assert!(!written.contains("require_cross_ref_fault"));
     }
 }
