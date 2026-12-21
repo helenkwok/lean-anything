@@ -7,4 +7,6 @@ import LeanAnything.Amount
 import LeanAnything.Deontic
 import LeanAnything.Formula
 import LeanAnything.Dmn
+import LeanAnything.CrossRef
+import LeanAnything.Timeline
 import LeanAnything.Verify
