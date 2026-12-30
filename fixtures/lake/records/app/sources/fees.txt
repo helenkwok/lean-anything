@@ -1,0 +1,2 @@
+Page one.Page two.A fee over 25 dollars
+needs a receipt.A fee of 25 dollars or less does not.

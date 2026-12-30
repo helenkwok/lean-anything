@@ -2,6 +2,8 @@
 
 `lean-anything` is a general agent skill and Lean 4 CLI/MCP harness for turning an arbitrary document — a policy, a statute, a spec, a paper — into a verified Lean 4 model.
 
+It also checks Lean projects it did not create. `lean-anything verify <project>` works on any Lake project, whatever library its rules are written in, and needs no configuration. See [Any Lean project](#any-lean-project).
+
 The host coding agent (Cursor, Claude Code, Codex, or anything else that can run a process) is the language model. The Rust binary does the deterministic work: structural ingestion, a persistent Lean language server, Lake builds that keep `.olean` caches, axiom and faithfulness audits, and a single pass/fail `gate`.
 
 The binary never calls an LLM API, and it does not re-elaborate the specification from scratch for every claim.
@@ -35,7 +37,7 @@ Evidence from every tool is one JSON record: a content-addressed `sha256:` id, a
 
 ## Quickstart
 
-Pin and install the toolchain named in `lean/LeanAnything/lean-toolchain` (`leanprover/lean4:v4.36.0`):
+Pin and install the toolchain named in `lean/LeanAnything/lean-toolchain` (`leanprover/lean4:v4.37.0`):
 
 ```bash
 curl -sSf https://elan.lean-lang.org/elan-init.sh | sh
@@ -44,7 +46,7 @@ export PATH="$PWD/target/release:$PATH"
 
 lean-anything init /tmp/my-policy --name ExpensePolicy \
   --lean-lib "$PWD/lean/LeanAnything"
-# optional Mathlib profile (same Lean pin, mathlib v4.36.0, `lake exe cache get` on build):
+# optional Mathlib profile (same Lean pin, mathlib v4.37.0, `lake exe cache get` on build):
 # lean-anything init /tmp/my-paper --name TriangularMoments --profile mathlib \
 #   --lean-lib "$PWD/lean/LeanAnything"
 # edit sources/document.md, then:
@@ -62,6 +64,51 @@ lean-anything gate   /tmp/my-policy --json
 ```
 
 `gate` exits `0` on success and non-zero on failure. `--json` prints only the Evidence record. The same operations are MCP tools when you run `lean-anything mcp` (stdio, newline-delimited JSON-RPC, with Content-Length framing accepted).
+
+## Any Lean project
+
+`gate` holds a project built on `LeanAnything` to its `formalization.yaml`. `verify` asks for nothing: it finds out what the project has and checks that.
+
+```bash
+lean-anything projects ~/code                 # every Lake project, and where Lean versions disagree
+lean-anything verify path/to/project --clean  # check a throwaway copy of the committed HEAD
+```
+
+| Check | What must hold |
+| --- | --- |
+| `toolchain` | Path dependencies pin the same Lean version (a difference is a warning) |
+| `pins` | If `<dependency>.rev` exists, that dependency is at that commit with no local changes |
+| `sources` | No `sorry`, `admit`, `axiom` or `native_decide`, ignoring comments and strings |
+| `build` | `lake build` succeeds. Warnings are listed; `--strict` makes them failures |
+| `axioms` | Everything the build compiles, not just named theorems, rests only on `propext`, `Classical.choice` and `Quot.sound` |
+| `reach` | Every library module is part of the default build. One that is not was never checked, and is named |
+| `records`, `quotes` | Every rule record has a document, page and quote; an id with more than one version is a warning. With `--sources`, each quote is on the page it cites |
+| `tests` | Each `tests/*.lean` file elaborates |
+| `seeded` | Each file in `tests/seeded` states something false and is rejected for that reason, not for a typo |
+| `kernels`, `comparator` | With `--kernels` (Lean 4.35+): `lake check --paranoid` runs every kernel bundled with Lean, and `lake comparator` judges `comparator.json` in a fresh copy |
+
+A check that could not finish, for example because the system stopped Lean for lack of memory, makes the result `unknown` (exit 2), not `fail`.
+
+Anything `verify` finds but does not check is listed under `not checked`: skipped checks, the project's own scripts (run them with `--script tools/build-all.sh`), and test folders it does not recognize. A pass never hides them.
+
+`--clean` clones the project and its path dependencies into a temporary folder that keeps their layout, so nobody else's checkout is touched. A folder that is not a Git repository is copied. Without `--clean`, Lake builds in place as usual.
+
+**Seeded mistakes.** Start the file with `-- expect: <name>`. It passes when Lean reports errors, all inside that declaration, and none of them is an unknown name or a syntax error. Files in `tests/seeded-broken` check the runner itself: each must *not* count as a rejection. A `.py` seed passes when it exits 0.
+
+**Rule records.** `verify` reads every `RuleCore.Rule` and `List RuleCore.Rule` in the compiled project, where `RuleCore.Rule` is a structure with at least `id`, `docId`, `page` and `quote`. To compare the quotes, list the documents in a YAML file, which can live anywhere:
+
+```yaml
+sources:
+  - doc: fees            # the record's docId
+    file: fees.pdf       # relative to this file; PDFs need `pdftotext`
+    sha256: 9f2c...
+    unit: page           # or `line`, for source code
+replace: {"\uF065": "ε"}  # optional: characters a PDF font extracts wrongly
+```
+
+`fixtures/lake/records` is a small project with all of these.
+
+`verify` checks proofs, not meaning. It cannot tell whether a theorem says what its source says.
 
 ## DocLang and Docling
 
@@ -120,14 +167,16 @@ A passing gate on this example is `Contestable` on purpose: the mileage countere
 
 | Command | What it does |
 | --- | --- |
-| `init <dir> --name <Name> [--profile core\|mathlib] [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. `mathlib` also requires `mathlib` at `v4.36.0`. |
+| `init <dir> --name <Name> [--profile core\|mathlib] [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. `mathlib` also requires `mathlib` at `v4.37.0`. |
 | `ingest <file> [--out manifest.json] [--converter docling] [--docling-url URL] [--docling-bin PATH] [--docling-to doclang\|json] [--cache-dir DIR]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions. DocLang (`.dclg`) and DoclingDocument JSON keep section paths, pages, bounding boxes, table cells, and formulas. Raw PDF, Office, HTML, LaTeX, XBRL, and image files go through an optional Docling bridge. |
 | `check <file-or-project>` | Elaborates a file on the persistent Lean server, or builds a project with `lake build --wfail`. Falls back to `lake env lean` if the server cannot start. |
 | `goals <file> --line N --column N` | `$/lean/plainGoal` and `$/lean/plainTermGoal`. Lines and columns are 1-based. |
 | `hover <file> --line N --column N` | Elaborator hover type. |
 | `audit <project>` | Source scan plus `#print axioms` on cached imports. |
 | `gate <project>` | Validates `formalization.yaml`, runs `lake build --wfail`, runs `audit`, writes `formalization.report.json`. |
-| `mcp` | Serves those operations as MCP tools. |
+| `verify <project> [--clean] [--strict] [--kernels] [--sources FILE] [--script PATH]...` | Checks any Lake project. See [Any Lean project](#any-lean-project). |
+| `projects <folder>... [--depth N]` | Lists Lake projects and where their Lean versions disagree. |
+| `mcp` | Serves those operations as MCP tools (`verify` without `--script`: an MCP client cannot make it run project scripts). |
 
 Lake options written by `init`, and used by the library and the example:
 
@@ -170,7 +219,7 @@ lean-anything init paper --name TriangularMoments --profile mathlib \
   --lean-lib "$PWD/lean/LeanAnything"
 ```
 
-The mathlib profile keeps the same Lean pin (`leanprover/lean4:v4.36.0`) and adds
+The mathlib profile keeps the same Lean pin (`leanprover/lean4:v4.37.0`) and adds
 
 ```toml
 allowNonModules = true
@@ -178,7 +227,7 @@ allowNonModules = true
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
+rev = "v4.37.0"
 ```
 
 `allowNonModules` lets the project import both Mathlib and `LeanAnything` (which is not a Lean module package). `check` and `gate` run `lake exe cache get` before `lake build` so the build uses Mathlib's prebuilt `.olean` cache. Strict options and the standard-axiom audit are unchanged. `examples/triangular-distribution` is a complete run.

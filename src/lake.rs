@@ -243,10 +243,7 @@ pub fn report_from_output(output: &Output) -> BuildReport {
             line: 0,
             column: 0,
             severity: "error".to_string(),
-            message: format!(
-                "lake build --wfail exited {exit_code}: {}",
-                output_tail(&text)
-            ),
+            message: format!("lake exited {exit_code}: {}", output_tail(&text)),
         });
     }
     BuildReport {

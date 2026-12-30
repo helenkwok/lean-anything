@@ -8,7 +8,7 @@ description: >
 source: sources/moments.md
 manifest: ingest/manifest.json
 profile: mathlib
-toolchain: leanprover/lean4:v4.36.0
+toolchain: leanprover/lean4:v4.37.0
 modules:
   - TriangularDistribution
 expectations:

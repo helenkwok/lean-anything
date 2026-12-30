@@ -4,7 +4,7 @@ description: Negative fixture with a sorry, a custom axiom, and an unaccounted a
 source: sources/fee.md
 manifest: ingest/manifest.json
 profile: core
-toolchain: leanprover/lean4:v4.36.0
+toolchain: leanprover/lean4:v4.37.0
 modules:
   - Unfaithful
 expectations:

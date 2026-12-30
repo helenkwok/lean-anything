@@ -4,7 +4,9 @@ description: >
   Formalize a spec, policy, statute, paper, or other document into a verified
   Lean 4 model by driving the lean-anything CLI or MCP server. Use when
   ingesting a source, repairing Lean diagnostics and goals, closing
-  faithfulness or coverage gaps, or running audit and gate.
+  faithfulness or coverage gaps, or running audit and gate. Also use to check
+  any existing Lean 4 / Lake project (build, axioms, tests, seeded mistakes,
+  quotes, kernels) or to find Lean version drift between projects.
 ---
 
 # lean-anything
@@ -12,6 +14,12 @@ description: >
 You are the language model. `lean-anything` is the deterministic harness. Do not call an LLM API from the project, and do not shell out to `lean --stdin` with the whole specification for each claim.
 
 Read `HARNESS.md` before the first edit. The run is finished only when `lean-anything gate <project> --json` exits 0.
+
+## Which command
+
+- The project has `formalization.yaml`, or you are formalizing a new document: follow the loop below and finish with `gate`.
+- Any other Lean project: `lean-anything verify <project> --clean --json`. It needs no configuration and does not write to the project. Fix what is in `result.failures`, then report `unknowns` to the user. Add `--kernels` before a release (Lean 4.35+), and `--sources <yaml>` when rule records quote documents.
+- Several projects: `lean-anything projects <folder>` first. `drift` lists projects whose dependency pins another Lean version.
 
 ## Setup
 
@@ -23,7 +31,7 @@ lean-anything init <dir> --name <PascalOrKebab> --lean-lib <path-to-lean/LeanAny
 lean-anything init <dir> --name <PascalOrKebab> --profile mathlib --lean-lib <path-to-lean/LeanAnything>
 ```
 
-The scaffold pins `leanprover/lean4:v4.36.0` and Lake options `autoImplicit = false`, `warn.sorry = true`, `warningAsError = true`. `--profile mathlib` also requires `mathlib` at `v4.36.0` and sets `allowNonModules = true`. `gate` runs `lake exe cache get` before the build. If LeanAnything is not found, pass `--lean-lib`. The default profile is `core` and must not require Mathlib.
+The scaffold pins `leanprover/lean4:v4.37.0` and Lake options `autoImplicit = false`, `warn.sorry = true`, `warningAsError = true`. `--profile mathlib` also requires `mathlib` at `v4.37.0` and sets `allowNonModules = true`. `gate` runs `lake exe cache get` before the build. If LeanAnything is not found, pass `--lean-lib`. The default profile is `core` and must not require Mathlib.
 
 ## Loop
 
@@ -123,7 +131,7 @@ Every `--json` response is one object:
 
 ## MCP
 
-`lean-anything mcp` speaks newline-delimited JSON-RPC on stdio and also accepts `Content-Length` framing. Tools: `init`, `ingest`, `check`, `goals`, `hover`, `audit`, `gate`. Tool results put the Evidence JSON in `content[0].text`. `isError` is true when status is not `pass`. The Lean server is reused across calls in one MCP process.
+`lean-anything mcp` speaks newline-delimited JSON-RPC on stdio and also accepts `Content-Length` framing. Tools: `init`, `ingest`, `check`, `goals`, `hover`, `audit`, `gate`, `verify`, `projects`. Tool results put the Evidence JSON in `content[0].text`. `isError` is true when status is not `pass`. The Lean server is reused across calls in one MCP process.
 
 ## Example
 

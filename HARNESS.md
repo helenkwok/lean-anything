@@ -16,9 +16,15 @@ This is the contract a host agent follows when it formalizes a document with `le
 5. **Audit.** `lean-anything audit <project> --json`. Read `failures` before editing. A `:refine` pass closes every unaccounted quantity, comparator pair, override, missing witness, and uncited passage. Prefer modeling the item. A `dismissals` entry is allowed only with a reason a reviewer can check, and it makes the result `Contestable`.
 6. **Gate.** `lean-anything gate <project> --json`. Done means status `pass` and an empty `failures` list. A `mathlib` profile runs `lake exe cache get` before `lake build --wfail`.
 
+## Projects this harness did not create
+
+`gate` is the contract for a project scaffolded by `init`. For any other Lake project, done means `lean-anything verify <project> --clean --json` exits 0 and you have read `unknowns`. Report what is listed there; a pass does not cover it. Do not move a project onto `LeanAnything`, edit its `lean-toolchain`, or change its dependencies to make `verify` pass unless you were asked to.
+
+The same anti-cheating rules apply. In addition: do not delete a seeded mistake, a `.rev` pin, or a quoted source to clear a failure.
+
 ## Profiles
 
-`formalization.yaml` `profile` is `core` or `mathlib`. `core` is the default: Lean `v4.36.0`, no Mathlib requirement, same strict Lake options. `mathlib` keeps that Lean pin and requires `mathlib` at `rev = "v4.36.0"`, with `allowNonModules = true` so the project can import Mathlib beside `LeanAnything`. Create it with `lean-anything init <dir> --name <Name> --profile mathlib`. The axiom allowlist does not grow with the profile.
+`formalization.yaml` `profile` is `core` or `mathlib`. `core` is the default: Lean `v4.37.0`, no Mathlib requirement, same strict Lake options. `mathlib` keeps that Lean pin and requires `mathlib` at `rev = "v4.37.0"`, with `allowNonModules = true` so the project can import Mathlib beside `LeanAnything`. Create it with `lean-anything init <dir> --name <Name> --profile mathlib`. The axiom allowlist does not grow with the profile.
 
 ## Decision tables
 

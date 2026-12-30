@@ -31,7 +31,7 @@ jobs:
           components: rustfmt, clippy
       - name: Install Lean
         run: |
-          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Rust and Lean integration
         run: |
@@ -61,9 +61,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install Lean
         run: |
-          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.37.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Mathlib example gate
         run: |
           cargo build --release
           ./target/release/lean-anything gate examples/triangular-distribution
+      # Slow, so it runs here rather than holding up the main job.
+      - name: Every kernel bundled with Lean
+        run: cargo test --release --test verify -- --ignored

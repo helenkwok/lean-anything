@@ -305,7 +305,7 @@ pub fn error_evidence(err: &Error) -> Evidence {
     )
 }
 
-fn finish(evidence: Evidence) -> ToolOutput {
+pub(crate) fn finish(evidence: Evidence) -> ToolOutput {
     let exit_code = match evidence.status {
         Status::Pass => 0,
         Status::Fail => 1,
@@ -504,6 +504,8 @@ pub fn format_human(evidence: &Evidence) -> String {
         format!("subject: {}", evidence.subject),
         format!("id: {}", evidence.id),
     ];
+    append_checks(&mut lines, &evidence.result);
+    append_projects(&mut lines, &evidence.result);
     append_strings(&mut lines, &evidence.result, "failures");
     append_strings(&mut lines, &evidence.result, "yaml_errors");
     if let Some(errors) = evidence.result.get("errors").and_then(Value::as_array) {
@@ -536,6 +538,10 @@ pub fn format_human(evidence: &Evidence) -> String {
     {
         lines.push(rendered.to_string());
     }
+    if matches!(evidence.tool.as_str(), "verify" | "projects") && !evidence.unknowns.is_empty() {
+        lines.push("not checked:".to_string());
+        lines.extend(evidence.unknowns.iter().map(|item| format!("- {item}")));
+    }
     if !evidence.limitations.is_empty() {
         lines.push("limitations:".to_string());
         for item in &evidence.limitations {
@@ -543,6 +549,49 @@ pub fn format_human(evidence: &Evidence) -> String {
         }
     }
     lines.join("\n")
+}
+
+fn append_checks(lines: &mut Vec<String>, value: &Value) {
+    let Some(checks) = value.get("checks").and_then(Value::as_array) else {
+        return;
+    };
+    for check in checks {
+        let text = |key: &str| check.get(key).and_then(Value::as_str).unwrap_or("");
+        lines.push(format!(
+            "{:<8} {:<14} {}",
+            text("state").to_uppercase(),
+            text("name"),
+            text("summary")
+        ));
+        for detail in check
+            .get("details")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            lines.push(format!("           {}", detail.as_str().unwrap_or("")));
+        }
+    }
+}
+
+fn append_projects(lines: &mut Vec<String>, value: &Value) {
+    let Some(projects) = value.get("projects").and_then(Value::as_array) else {
+        return;
+    };
+    for project in projects {
+        let text = |key: &str| project.get(key).and_then(Value::as_str).unwrap_or("-");
+        lines.push(format!(
+            "{:<7} {:<10} {}",
+            text("command"),
+            text("toolchain").rsplit(':').next().unwrap_or("-"),
+            text("path")
+        ));
+    }
+    if let Some(drift) = value.get("drift").and_then(Value::as_array) {
+        for item in drift.iter().filter_map(Value::as_str) {
+            lines.push(format!("DRIFT   {item}"));
+        }
+    }
 }
 
 fn append_strings(lines: &mut Vec<String>, value: &Value, key: &str) {

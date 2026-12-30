@@ -22,7 +22,10 @@ pub mod lake;
 pub mod lean_lsp;
 pub mod location;
 pub mod mcp;
+pub mod records;
 pub mod scan;
+pub mod verify;
+pub mod workspace;
 
 pub use error::Error;
 pub use evidence::Evidence;
@@ -31,9 +34,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const EVIDENCE_SCHEMA: &str = "lean-anything.evidence/v0.1";
 pub const MANIFEST_SCHEMA: &str = "lean-anything.ingest/v0.1";
 pub const FORMALIZATION_SCHEMA: &str = "lean-anything/v0.1";
-pub const PINNED_TOOLCHAIN: &str = "leanprover/lean4:v4.36.0";
+pub const PINNED_TOOLCHAIN: &str = "leanprover/lean4:v4.37.0";
 /// Mathlib release whose `lean-toolchain` is [`PINNED_TOOLCHAIN`].
-pub const MATHLIB_REV: &str = "v4.36.0";
+pub const MATHLIB_REV: &str = "v4.37.0";
 pub const PROFILE_CORE: &str = "core";
 pub const PROFILE_MATHLIB: &str = "mathlib";
 pub const STANDARD_AXIOMS: &[&str] = &["propext", "Classical.choice", "Quot.sound"];
