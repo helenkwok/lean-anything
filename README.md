@@ -112,6 +112,8 @@ A passing gate on this example is `Contestable` on purpose: the mileage countere
 
 `examples/clinic-routing-sla` ingests `sources/routing.dmn` (OMG DMN 1.6). The UNIQUE table routes by acuity and premium status. `gate` is `KernelProved`: acuity 5 with premium status is a proved overlap of `r-resus` and `r-premium`, premium patients below acuity 2 are a proved gap, and the boundary suite checks each threshold and the values at ±1.
 
+`examples/policy-amendment-audit` is a versioned records policy. Amendment 2 is later voided, which restores Amendment 1. The formalization proves a dangling cross-reference (and an ambiguous citation that is not a fault, because one reading succeeds), a circular pair of definitions, an exact failure list, and two-way in-force traceability across regimes. `gate` is `KernelProved` with only `propext`, `Classical.choice`, and `Quot.sound`.
+
 `examples/triangular-distribution` is the `mathlib` profile. It proves that the rising and falling pieces of a triangular density integrate to the mean `(a + b + c) / 3` and the second moment `(a² + b² + c² + ab + ac + bc) / 6`, the closed forms a three-point service time uses, plus the checked case minimum 1, mode 2, maximum 4. `gate` is `KernelProved` with only `propext`, `Classical.choice`, and `Quot.sound`. The first build runs `lake exe cache get` so Mathlib's `.olean` files are downloaded instead of compiled.
 
 `fixtures/negative/unfaithful` contains `sorry`, a custom `axiom`, and an unmodeled `999`. `lean-anything gate` on that directory exits non-zero.
@@ -160,6 +162,8 @@ Dismissals in `formalization.yaml` can account for a quantity, a `kind:value` co
 - `Amount`, an exact integer ratio. Comparisons are cross-multiplication, so they reduce under `decide`. `Rat` division does not, on this toolchain. `Amount.toRat` projects into `Rat` when you want the standard type.
 - A formula AST (`Expr`, `Comparator`, `Formula`) with a total evaluator. A missing variable does not hold.
 - `NonVacuousWitness`, `BoundarySuite`, `ConflictFinding`, `GapFinding`, and `Counterexample`.
+- `LeanAnything.CrossRef`: locators, ambiguous citations, and definition order. A fault is proved only when every reading fails (`provedFault_sound`, `provedFault_all_fail`). Missing text or a missing shape produces no fault (`checkLocator_none_of_missing`). `exactFailures` is the claim that a list is exactly the failing citations. `circular_no_topological_order` says a cycle of definitions has no order in which each term uses only earlier terms.
+- `LeanAnything.Timeline`: dates, versions, and the clause in force on a date. `voiding_restores_prior` puts the previous version back when a later one is voided. `regime_reduction` turns a property of every date into a check of the finite probe list. `rules_cite_text_in_force` and `rules_cover_text` are the two directions of in-force traceability.
 
 ### Mathlib profile
 
@@ -196,7 +200,7 @@ cargo test
 lake build    # in lean/LeanAnything and examples/corporate-travel-expense
 ```
 
-`cargo test` includes the real Lean integration tests: `gate` on the travel and clinic examples, `gate` on the negative fixture, a goal query, a hover query, and a type-error `check` against `lake serve`. The Mathlib example is `#[ignore]`d there so the default run does not download Mathlib; CI runs `lean-anything gate examples/triangular-distribution` in a separate job after `lake exe cache get`.
+`cargo test` includes the real Lean integration tests: `gate` on the travel, clinic, and policy-amendment examples, `gate` on the negative fixture, a goal query, a hover query, and a type-error `check` against `lake serve`. The Mathlib example is `#[ignore]`d there so the default run does not download Mathlib; CI runs `lean-anything gate examples/triangular-distribution` in a separate job after `lake exe cache get`.
 
 ## License
 
