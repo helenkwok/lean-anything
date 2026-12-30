@@ -1,0 +1,482 @@
+{
+  "schema": "lean-anything.ingest/v0.1",
+  "source": "examples/policy-amendment-audit/sources/policy.md",
+  "source_hash": "sha256:4a28f325bc027398d081ebddc5bfe9c9ffb77d1bab23705f309f1861cfb68ca4",
+  "title": "Records Retention Policy",
+  "passages": [
+    {
+      "id": "doc/sec-1",
+      "parent": "doc",
+      "heading": "1. Definitions",
+      "kind": "section",
+      "level": 2,
+      "text": "1. Definitions",
+      "content_hash": "sha256:54376bf016bcf4f0a472dc1ba9be39e88daebdb00c5b304034c403a7756d47fb",
+      "start_line": 3,
+      "end_line": 3,
+      "numbers": [
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "structural",
+          "line": 3
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-1/cl-1.1",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "A covered record means a record the office must keep, and that record is a retained record.",
+      "content_hash": "sha256:8d3f4caa69ef80a7033191c9ef5737d1368f51d9c7f098cb2345b803b1041fe4",
+      "start_line": 5,
+      "end_line": 5,
+      "numbers": [
+        {
+          "raw": "1.1",
+          "canonical": "1.1",
+          "role": "structural",
+          "line": 5
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-1/cl-1.2",
+      "parent": "doc/sec-1",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The retained-record rule applies to every covered record.",
+      "content_hash": "sha256:45e64379c35497066865a8f60d72a10997fce5f2a27872dc948be10f5278fb9f",
+      "start_line": 7,
+      "end_line": 7,
+      "numbers": [
+        {
+          "raw": "1.2",
+          "canonical": "1.2",
+          "role": "structural",
+          "line": 7
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2",
+      "parent": "doc",
+      "heading": "2. Base text",
+      "kind": "section",
+      "level": 2,
+      "text": "2. Base text",
+      "content_hash": "sha256:00ca884ff1f0ee7a3f48a9c18afaf346fe43ae6bd52bbcd5867f1cb7ee1ac96d",
+      "start_line": 9,
+      "end_line": 9,
+      "numbers": [
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "structural",
+          "line": 9
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-2/cl-2.1",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The office must keep invoices for the base period.",
+      "content_hash": "sha256:941a670e667677344ca043612da73f039bdd37ee6b8bb80959c19c5c45e29eb7",
+      "start_line": 11,
+      "end_line": 11,
+      "numbers": [
+        {
+          "raw": "2.1",
+          "canonical": "2.1",
+          "role": "structural",
+          "line": 11
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-2/cl-2.2",
+      "parent": "doc/sec-2",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The office must keep contracts for the base period.",
+      "content_hash": "sha256:4c07649b19ffb129f8e96e148f699054696d56289d6ac76be8eee2ae47739e4e",
+      "start_line": 13,
+      "end_line": 13,
+      "numbers": [
+        {
+          "raw": "2.2",
+          "canonical": "2.2",
+          "role": "structural",
+          "line": 13
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-3",
+      "parent": "doc",
+      "heading": "3. Amendment 1",
+      "kind": "section",
+      "level": 2,
+      "text": "3. Amendment 1",
+      "content_hash": "sha256:5d88a5964f274586947e7765241baecc6da6e584a14c363e92c5c8f84c8e889f",
+      "start_line": 15,
+      "end_line": 15,
+      "numbers": [
+        {
+          "raw": "3",
+          "canonical": "3",
+          "role": "structural",
+          "line": 15
+        },
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "other",
+          "line": 15
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-3/cl-3.1",
+      "parent": "doc/sec-3",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Amendment 1 requires the office to keep invoices for the shorter period.",
+      "content_hash": "sha256:4dfb742986610a22d00262af25bb75e9fd97292fe0f465e65184157ae67fcde4",
+      "start_line": 17,
+      "end_line": 17,
+      "numbers": [
+        {
+          "raw": "3.1",
+          "canonical": "3.1",
+          "role": "structural",
+          "line": 17
+        },
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "other",
+          "line": 17
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-4",
+      "parent": "doc",
+      "heading": "4. Amendment 2",
+      "kind": "section",
+      "level": 2,
+      "text": "4. Amendment 2",
+      "content_hash": "sha256:c819fd92b27de1ef5ecd38cc3c4a22d9c3c2e858631a98b456dd153b069b7a0c",
+      "start_line": 19,
+      "end_line": 19,
+      "numbers": [
+        {
+          "raw": "4",
+          "canonical": "4",
+          "role": "structural",
+          "line": 19
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 19
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-4/cl-4.1",
+      "parent": "doc/sec-4",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Amendment 2 requires the office to keep invoices for the shortest period.",
+      "content_hash": "sha256:e70aa453e658c8188dec79c744cef91ba9063c4b665c7ae27abd709bf5d78e7b",
+      "start_line": 21,
+      "end_line": 21,
+      "numbers": [
+        {
+          "raw": "4.1",
+          "canonical": "4.1",
+          "role": "structural",
+          "line": 21
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 21
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-4/cl-4.2",
+      "parent": "doc/sec-4",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "After Amendment 2 is voided the office must keep invoices for the shorter period again.",
+      "content_hash": "sha256:634f5ee6455c3c8564905bbf5fde3042fd5414cbd152c4d1512a13132ebbec93",
+      "start_line": 23,
+      "end_line": 23,
+      "numbers": [
+        {
+          "raw": "4.2",
+          "canonical": "4.2",
+          "role": "structural",
+          "line": 23
+        },
+        {
+          "raw": "2",
+          "canonical": "2",
+          "role": "other",
+          "line": 23
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5",
+      "parent": "doc",
+      "heading": "5. References",
+      "kind": "section",
+      "level": 2,
+      "text": "5. References",
+      "content_hash": "sha256:43348b47dd65f49ea2d9cdaf5b33f7e08ef8ab59134c843bf4e33c8c3848ce38",
+      "start_line": 25,
+      "end_line": 25,
+      "numbers": [
+        {
+          "raw": "5",
+          "canonical": "5",
+          "role": "structural",
+          "line": 25
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": false
+    },
+    {
+      "id": "doc/sec-5/cl-5.1",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Storage must follow clause 9 of the repealed Archive Act.",
+      "content_hash": "sha256:6cf3097a85d9261be8b7a35fb6c7db23d4e4444ae7cffcf374085d1b8f8c9c44",
+      "start_line": 27,
+      "end_line": 27,
+      "numbers": [
+        {
+          "raw": "5.1",
+          "canonical": "5.1",
+          "role": "structural",
+          "line": 27
+        },
+        {
+          "raw": "9",
+          "canonical": "9",
+          "role": "cross_ref",
+          "line": 27
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [
+        {
+          "raw": "clause 9",
+          "target": "9",
+          "line": 27
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5/cl-5.2",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "This clause is paragraph 1 and must cite the previous paragraph.",
+      "content_hash": "sha256:428fca7edb05045ae874e5912c7eda0d3fe5ef327eb43ea509580bc5b23d59c0",
+      "start_line": 29,
+      "end_line": 29,
+      "numbers": [
+        {
+          "raw": "5.2",
+          "canonical": "5.2",
+          "role": "structural",
+          "line": 29
+        },
+        {
+          "raw": "1",
+          "canonical": "1",
+          "role": "other",
+          "line": 29
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5/cl-5.3",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Invoice keeping must follow clause 2.1 or clause 3.1.",
+      "content_hash": "sha256:9144fce6b579d99eb73c58b0e81d63d2f4654e4f25e4870f35edd6b97d4be4b4",
+      "start_line": 31,
+      "end_line": 31,
+      "numbers": [
+        {
+          "raw": "5.3",
+          "canonical": "5.3",
+          "role": "structural",
+          "line": 31
+        },
+        {
+          "raw": "2.1",
+          "canonical": "2.1",
+          "role": "cross_ref",
+          "line": 31
+        },
+        {
+          "raw": "3.1",
+          "canonical": "3.1",
+          "role": "cross_ref",
+          "line": 31
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [
+        {
+          "raw": "clause 2.1",
+          "target": "2.1",
+          "line": 31
+        },
+        {
+          "raw": "clause 3.1",
+          "target": "3.1",
+          "line": 31
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5/cl-5.4",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "Contract keeping must follow clause 2.2.",
+      "content_hash": "sha256:39b7db47dcf8a6c44a848ddd8068e38d8c5477dd378052ebd9cafcb8e0092f3c",
+      "start_line": 33,
+      "end_line": 33,
+      "numbers": [
+        {
+          "raw": "5.4",
+          "canonical": "5.4",
+          "role": "structural",
+          "line": 33
+        },
+        {
+          "raw": "2.2",
+          "canonical": "2.2",
+          "role": "cross_ref",
+          "line": 33
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [
+        {
+          "raw": "clause 2.2",
+          "target": "2.2",
+          "line": 33
+        }
+      ],
+      "normative": true
+    },
+    {
+      "id": "doc/sec-5/cl-5.5",
+      "parent": "doc/sec-5",
+      "heading": null,
+      "kind": "clause",
+      "level": 2,
+      "text": "The annex must stay outside the invoice and contract duties.",
+      "content_hash": "sha256:2c4ebf10c5ac6ed03890fa322b1f59404ed0dc5a7539cbac3908bada99d2cea2",
+      "start_line": 35,
+      "end_line": 35,
+      "numbers": [
+        {
+          "raw": "5.5",
+          "canonical": "5.5",
+          "role": "structural",
+          "line": 35
+        }
+      ],
+      "comparators": [],
+      "overrides": [],
+      "cross_refs": [],
+      "normative": true
+    }
+  ]
+}

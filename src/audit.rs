@@ -51,6 +51,14 @@ pub struct AuditReport {
     pub conflicts: Vec<String>,
     pub gaps: Vec<String>,
     pub counterexamples: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_ref_faults: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circular_definitions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub completeness_checks: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub in_force_traces: Vec<String>,
     pub expectation_failures: Vec<String>,
     pub contestable: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -301,6 +309,18 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
         if expectations.require_counterexample && scan.counterexamples.is_empty() {
             expectation_failures.push("expected a Counterexample".to_string());
         }
+        if expectations.require_cross_ref_fault && scan.cross_ref_faults.is_empty() {
+            expectation_failures.push("expected a cross-reference FaultWitness".to_string());
+        }
+        if expectations.require_circular_definition && scan.circular_definitions.is_empty() {
+            expectation_failures.push("expected a CircularWitness".to_string());
+        }
+        if expectations.require_completeness_check && scan.completeness_checks.is_empty() {
+            expectation_failures.push("expected a CompletenessCheck".to_string());
+        }
+        if expectations.require_in_force_trace && scan.in_force_traces.is_empty() {
+            expectation_failures.push("expected an InForceTrace".to_string());
+        }
     }
     failures.extend(expectation_failures.iter().cloned());
 
@@ -393,6 +413,10 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
         conflicts: names(&scan.conflicts),
         gaps: names(&scan.gaps),
         counterexamples: names(&scan.counterexamples),
+        cross_ref_faults: names(&scan.cross_ref_faults),
+        circular_definitions: names(&scan.circular_definitions),
+        completeness_checks: names(&scan.completeness_checks),
+        in_force_traces: names(&scan.in_force_traces),
         expectation_failures,
         contestable,
         unaccounted_dmn_ids: dmn_gaps.missing_ids,
