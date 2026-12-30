@@ -1,5 +1,5 @@
 {
-  "id": "sha256:d8b047e0ca6d011221d44faec20405d9352e799a427c1313b6c0a242e6496d36",
+  "id": "sha256:e12108e22f4a2a9fc2ade351099b926673b03e47b32c69276856c8e3b8f5da60",
   "schema": "lean-anything.evidence/v0.1",
   "tool": "gate",
   "subject": "examples/policy-amendment-audit",
@@ -236,6 +236,7 @@
         {
           "axioms": [
             "propext",
+            "Classical.choice",
             "Quot.sound"
           ],
           "constant": "PolicyAmendmentAudit.rulesAt_agrees"
