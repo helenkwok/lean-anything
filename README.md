@@ -82,7 +82,7 @@ lean-anything verify path/to/project --clean  # check a throwaway copy of the co
 | `build` | `lake build` succeeds. Warnings are listed; `--strict` makes them failures |
 | `axioms` | Everything the build compiles, not just named theorems, rests only on `propext`, `Classical.choice` and `Quot.sound` |
 | `reach` | Every library module is part of the default build. One that is not was never checked, and is named |
-| `records`, `quotes` | Every rule record has a document, page and quote; an id with more than one version is a warning. With `--sources`, each quote is on the page it cites |
+| `records`, `quotes` | Every rule record names a document and has a quote; page 0 means the whole document; an id with more than one version is a warning. With `--sources`, each quote is on the page it cites |
 | `tests` | Each `tests/*.lean` file elaborates |
 | `seeded` | Each file in `tests/seeded` states something false and is rejected for that reason, not for a typo |
 | `kernels`, `comparator` | With `--kernels` (Lean 4.35+): `lake check --paranoid` runs every kernel bundled with Lean, and `lake comparator` judges `comparator.json` in a fresh copy |
@@ -109,6 +109,8 @@ replace: {"\uF065": "ε"}  # optional: characters a PDF font extracts wrongly
 `fixtures/lake/records` is a small project with all of these.
 
 `verify` checks proofs, not meaning. It cannot tell whether a theorem says what its source says.
+
+It builds and runs the project's own code without a sandbox, so use it on projects you trust. To judge an untrusted proof, run `lake comparator` yourself with `bubblewrap` installed.
 
 ## DocLang and Docling
 

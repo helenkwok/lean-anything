@@ -14,6 +14,7 @@ use crate::evidence::sha256_hex;
 pub struct Record {
     pub doc: String,
     pub id: String,
+    /// 1-based. 0 means the record cites the document as a whole, such as a note without pages.
     pub page: u64,
     pub quote: String,
     #[serde(default)]
@@ -42,9 +43,6 @@ pub fn problems(all: &[Record]) -> Vec<String> {
         }
         if record.doc.trim().is_empty() {
             out.push(format!("{name} names no document"));
-        }
-        if record.page == 0 {
-            out.push(format!("{name} has no page"));
         }
     }
     out
@@ -127,12 +125,13 @@ pub fn check_quotes(all: &[Record], list: &Path) -> Result<QuoteOutcome> {
             Unit::Page => '\u{c}',
             Unit::Line => '\n',
         };
-        texts.insert(
-            &source.doc,
+        // Index 0 is the whole document, so a record's page number is its index.
+        let mut units = vec![normalize(&raw.replace('\u{c}', "\n"), &list_file.replace)];
+        units.extend(
             raw.split(separator)
-                .map(|part| normalize(part, &list_file.replace))
-                .collect(),
+                .map(|part| normalize(part, &list_file.replace)),
         );
+        texts.insert(&source.doc, units);
     }
     for record in all {
         let Some(units) = texts.get(record.doc.as_str()) else {
@@ -141,16 +140,16 @@ pub fn check_quotes(all: &[Record], list: &Path) -> Result<QuoteOutcome> {
         let quote = normalize(&record.quote, &list_file.replace);
         let unit = usize::try_from(record.page)
             .ok()
-            .and_then(|page| page.checked_sub(1))
-            .and_then(|index| units.get(index));
+            .and_then(|page| units.get(page));
         if !quote.is_empty() && unit.is_some_and(|text| text.contains(&quote)) {
             outcome.matched += 1;
         } else {
             let elsewhere: Vec<String> = units
                 .iter()
                 .enumerate()
+                .skip(1)
                 .filter(|(_, text)| !quote.is_empty() && text.contains(&quote))
-                .map(|(index, _)| (index + 1).to_string())
+                .map(|(page, _)| page.to_string())
                 .take(3)
                 .collect();
             outcome.failures.push(format!(
@@ -230,7 +229,7 @@ mod tests {
             record("B", 0, " "),
         ]);
         assert_eq!(all.len(), 2);
-        assert_eq!(problems(&all).len(), 2);
+        assert_eq!(problems(&all), ["B (fees, Demo) has no quote"]);
         let variants = [record("A", 1, "x"), record("A", 2, "x")];
         assert!(problems(&variants).is_empty());
         assert_eq!(repeated(&variants), ["A (fees, Demo)"]);
@@ -249,6 +248,14 @@ mod tests {
         };
         let outcome = check_quotes(&[moved], &fixture).unwrap();
         assert!(outcome.failures[0].contains("it is on 3"), "{outcome:?}");
+        let whole = |quote: &str| Record {
+            page: 0,
+            quote: quote.into(),
+            ..good.clone()
+        };
+        let outcome =
+            check_quotes(&[whole(&good.quote), whole("No such text.")], &fixture).unwrap();
+        assert_eq!((outcome.matched, outcome.failures.len()), (1, 1));
         let altered = Record {
             quote: "A fee over 26 dollars needs a receipt.".into(),
             ..good.clone()

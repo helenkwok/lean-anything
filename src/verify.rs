@@ -193,6 +193,7 @@ pub fn verify(project: &Path, options: &Options) -> Result<ToolOutput> {
         .map(|text| text.lines().count());
     let mut limitations = vec![
         "verify checks proofs, not meaning: it cannot tell whether a theorem or a rule says what its source says.".to_string(),
+        "verify builds and runs the project's own code without a sandbox. Use it on projects you trust.".to_string(),
     ];
     if options.clean && dirty.unwrap_or(0) > 0 {
         limitations.push(format!(
@@ -642,7 +643,7 @@ fn record_checks(
         State::Fail,
         records::problems(&all),
         format!(
-            "{} rule records, each with a document, page and quote",
+            "{} rule records, each with a document and a quote",
             all.len()
         ),
         "a rule record is incomplete",
@@ -902,15 +903,10 @@ fn kernel_checks(project: &Project, run: bool) -> Result<Vec<Check>> {
         }
         return Ok(checks);
     }
-    let sandbox = Command::new("bwrap")
-        .args(["--ro-bind", "/", "/", "--unshare-all", "true"])
-        .output()
-        .is_ok_and(|output| output.status.success());
     let mut checks = vec![judged(
         "kernels",
         &project.dir,
         &["check", "--paranoid", "--json"],
-        sandbox,
         "every kernel bundled with Lean accepted the default build",
     )?];
     if let Some(item) = &project.comparator {
@@ -929,7 +925,6 @@ fn kernel_checks(project: &Project, run: bool) -> Result<Vec<Check>> {
             "comparator",
             &copy,
             &args,
-            sandbox,
             &format!(
                 "{} theorems prove exactly the statements in {}",
                 item.theorem_names.len(),
@@ -940,17 +935,11 @@ fn kernel_checks(project: &Project, run: bool) -> Result<Vec<Check>> {
     Ok(checks)
 }
 
-fn judged(
-    name: &'static str,
-    dir: &Path,
-    args: &[&str],
-    sandbox: bool,
-    good: &str,
-) -> Result<Check> {
+fn judged(name: &'static str, dir: &Path, args: &[&str], good: &str) -> Result<Check> {
     let mut args = args.to_vec();
-    if !sandbox {
-        args.push("--inadvisably-no-sandbox");
-    }
+    // Lean's sandbox hides /tmp and /home, and with them a `path = "../core"` dependency. It
+    // guards against hostile code, and `verify` has already run this project's code by now.
+    args.push("--inadvisably-no-sandbox");
     let output = lake(dir, &args)?;
     let Ok(report) = serde_json::from_slice::<Value>(&output.stdout) else {
         let mut check = Check::new(
@@ -963,39 +952,48 @@ fn judged(
     };
     let mut steps = Vec::new();
     judgements(&report, "", &mut steps);
-    let bad: Vec<String> = steps
+    // Steps say `success`; the report as a whole says `accepted`.
+    let bad: Vec<&Step> = steps
         .iter()
-        // Steps say `success`; the report as a whole says `accepted`.
-        .filter(|(_, judgement)| judgement != "success" && judgement != "accepted")
-        .map(|(step, judgement)| format!("{step}: {judgement}"))
+        .filter(|step| step.judgement != "success" && step.judgement != "accepted")
         .collect();
-    let passed = output.status.success() && bad.is_empty() && !steps.is_empty();
-    let mut check = Check::new(
-        name,
-        if passed { State::Pass } else { State::Fail },
-        if passed {
-            format!(
-                "{good}{}",
-                if sandbox {
-                    ""
-                } else {
-                    " (run without Lean's own sandbox)"
-                }
-            )
-        } else {
-            format!("`lake {}` did not accept the project", args[0])
-        },
-    );
-    if !passed {
-        check.details = if bad.is_empty() { tail(&output) } else { bad };
+    if output.status.success() && bad.is_empty() && !steps.is_empty() {
+        return Ok(Check::new(name, State::Pass, good));
+    }
+    let summary = format!("`lake {}` did not accept the project", args[0]);
+    let mut check = Check::new(name, State::Fail, summary);
+    // Steps after the first failure are skipped; the failure is what matters.
+    check.details = bad
+        .iter()
+        .filter(|step| step.judgement != "skipped" && !step.path.is_empty())
+        .map(|step| format!("{}: {} {}", step.path, step.judgement, step.message))
+        .collect();
+    if check.details.is_empty() {
+        check.details = tail(&output);
     }
     Ok(check)
 }
 
-fn judgements(value: &Value, path: &str, out: &mut Vec<(String, String)>) {
+#[derive(Debug, PartialEq, Eq)]
+struct Step {
+    path: String,
+    judgement: String,
+    message: String,
+}
+
+fn judgements(value: &Value, path: &str, out: &mut Vec<Step>) {
     let Some(map) = value.as_object() else { return };
     if let Some(judgement) = map.get("judgement").and_then(Value::as_str) {
-        out.push((path.to_string(), judgement.to_string()));
+        let message = ["/output/proc/stderr", "/output/str/string"]
+            .iter()
+            .filter_map(|at| value.pointer(at)?.as_str())
+            .find(|text| !text.trim().is_empty())
+            .unwrap_or("");
+        out.push(Step {
+            path: path.to_string(),
+            judgement: judgement.to_string(),
+            message: message.trim().chars().take(600).collect(),
+        });
     }
     for (key, item) in map {
         let next = if path.is_empty() || path == "report" {
@@ -1163,15 +1161,23 @@ mod tests {
     fn every_judgement_in_a_report_is_found() {
         let mut out = Vec::new();
         judgements(
-            &json!({"report": {"kernels": {"a": {"judgement": "success"}, "b": {"judgement": "failure"}}}}),
+            &json!({"report": {"kernels": {
+                "a": {"judgement": "success"},
+                "b": {"judgement": "failure", "output": {"proc": {"stderr": "why\n"}}}
+            }}}),
             "",
             &mut out,
         );
+        let step = |path: &str, judgement: &str, message: &str| Step {
+            path: path.into(),
+            judgement: judgement.into(),
+            message: message.into(),
+        };
         assert_eq!(
             out,
             [
-                ("kernels/a".to_string(), "success".to_string()),
-                ("kernels/b".to_string(), "failure".to_string())
+                step("kernels/a", "success", ""),
+                step("kernels/b", "failure", "why")
             ]
         );
     }
