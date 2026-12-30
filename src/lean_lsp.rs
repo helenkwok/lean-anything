@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{mpsc, Arc, Mutex};
@@ -97,10 +98,11 @@ impl LeanSessions {
 
 impl LeanSession {
     pub fn start(project: &Path) -> Result<Self> {
-        let mut command = lean_command("setsid");
+        let mut command = lean_command("lake");
         command
-            .arg("lake")
             .arg("serve")
+            // Its own group, so Ctrl-C in the terminal does not reach the server half-way.
+            .process_group(0)
             .current_dir(project)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -298,7 +300,7 @@ impl LeanSession {
 impl Drop for LeanSession {
     fn drop(&mut self) {
         let pid = self.child.id();
-        kill_session(pid);
+        kill_tree(pid);
         let _ = self.child.kill();
         let _ = self.child.wait();
         // Detach the reader threads. Joining them deadlocks if the server is
@@ -309,38 +311,57 @@ impl Drop for LeanSession {
     }
 }
 
-fn kill_session(leader: u32) {
+/// Kills `root` and everything it started. `lake serve` starts `lean --server`, which starts one
+/// worker per open file; killing only the first leaves the others running.
+fn kill_tree(root: u32) {
+    // Read the tree first: a child is given a new parent as soon as its own dies.
+    let mut pids = descendants(root, &process_parents());
+    pids.insert(0, root);
     let _ = Command::new("kill")
-        .args(["-KILL", &leader.to_string()])
+        .arg("-KILL")
+        .args(pids.iter().map(u32::to_string))
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
-    let Ok(entries) = fs::read_dir("/proc") else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let Ok(pid) = entry.file_name().to_string_lossy().parse::<u32>() else {
-            continue;
-        };
-        if pid == std::process::id() || session_id(pid) != Some(leader) {
-            continue;
-        }
-        let _ = Command::new("kill")
-            .args(["-KILL", &pid.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
 }
 
-fn session_id(pid: u32) -> Option<u32> {
-    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let rest = stat.rsplit_once(')')?.1.trim_start();
-    let mut parts = rest.split_whitespace();
-    let _state = parts.next()?;
-    let _ppid = parts.next()?;
-    let _pgrp = parts.next()?;
-    parts.next()?.parse().ok()
+fn descendants(root: u32, parents: &[(u32, u32)]) -> Vec<u32> {
+    let mut found = Vec::new();
+    let mut todo = vec![root];
+    while let Some(parent) = todo.pop() {
+        for (pid, _) in parents.iter().filter(|(_, ppid)| *ppid == parent) {
+            if *pid != root && !found.contains(pid) {
+                found.push(*pid);
+                todo.push(*pid);
+            }
+        }
+    }
+    found
+}
+
+/// Every process and its parent, from `/proc` where there is one and `ps` elsewhere (macOS).
+fn process_parents() -> Vec<(u32, u32)> {
+    if let Ok(entries) = fs::read_dir("/proc") {
+        return entries
+            .flatten()
+            .filter_map(|entry| entry.file_name().to_string_lossy().parse().ok())
+            .filter_map(|pid: u32| {
+                let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+                let ppid = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?;
+                Some((pid, ppid.parse().ok()?))
+            })
+            .collect();
+    }
+    let Ok(output) = Command::new("ps").args(["-axo", "pid=,ppid="]).output() else {
+        return Vec::new();
+    };
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split_whitespace();
+            Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+        })
+        .collect()
 }
 
 fn reader_loop(mut stdout: ChildStdout, shared: Arc<Shared>, stdin: Arc<Mutex<ChildStdin>>) {
@@ -562,5 +583,19 @@ mod tests {
         let frame = pop_frame(&mut buffer).expect("frame");
         assert_eq!(frame, payload);
         assert!(pop_frame(&mut buffer).is_none());
+    }
+
+    #[test]
+    fn descendants_are_followed_through_every_level() {
+        let parents = [(2, 1), (10, 2), (11, 10), (12, 11), (20, 1), (2, 2)];
+        let mut found = super::descendants(2, &parents);
+        found.sort_unstable();
+        assert_eq!(found, [10, 11, 12]);
+    }
+
+    #[test]
+    fn the_process_list_includes_this_process() {
+        let own = std::process::id();
+        assert!(super::process_parents().iter().any(|(pid, _)| *pid == own));
     }
 }

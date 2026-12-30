@@ -373,7 +373,7 @@ schema: lean-anything/v0.1
 name: sample
 source: sources/document.md
 manifest: ingest/manifest.json
-toolchain: leanprover/lean4:v4.36.0
+toolchain: leanprover/lean4:v4.37.0
 modules: [Sample]
 "#;
         let form: Formalization = serde_yaml::from_str(yaml).expect("parse");

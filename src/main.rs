@@ -6,6 +6,7 @@ use clap::{Parser, Subcommand};
 use lean_anything::commands::{self, App};
 use lean_anything::docling_bridge::IngestOptions;
 use lean_anything::mcp;
+use lean_anything::verify;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -87,6 +88,33 @@ enum Commands {
     Audit { project: PathBuf },
     /// Strict build, audit, and formalization.yaml contract.
     Gate { project: PathBuf },
+    /// Check any Lake project: build, axioms of every theorem, tests, seeded mistakes, quotes.
+    Verify {
+        project: PathBuf,
+        /// Check a throwaway copy of the committed HEAD; the project folder is not written to.
+        #[arg(long)]
+        clean: bool,
+        /// Fail on build warnings.
+        #[arg(long)]
+        strict: bool,
+        /// Also run every kernel bundled with Lean (4.35+), and `comparator.json` if there is one.
+        #[arg(long)]
+        kernels: bool,
+        /// YAML list of the documents that rule records quote.
+        #[arg(long)]
+        sources: Option<PathBuf>,
+        /// Also run this project script; repeatable. Relative to the project.
+        #[arg(long = "script")]
+        scripts: Vec<String>,
+    },
+    /// List the Lake projects under some folders and where their Lean versions disagree.
+    Projects {
+        #[arg(required = true)]
+        roots: Vec<PathBuf>,
+        /// How many folders deep to look.
+        #[arg(long, default_value_t = 3)]
+        depth: usize,
+    },
     /// Serve the same tools over MCP stdio.
     Mcp,
 }
@@ -176,6 +204,24 @@ fn dispatch(cli: Cli) -> lean_anything::error::Result<Option<commands::ToolOutpu
         )?)),
         Commands::Audit { project } => Ok(Some(commands::audit(&project)?)),
         Commands::Gate { project } => Ok(Some(commands::gate(&project)?)),
+        Commands::Verify {
+            project,
+            clean,
+            strict,
+            kernels,
+            sources,
+            scripts,
+        } => Ok(Some(verify::verify(
+            &project,
+            &verify::Options {
+                clean,
+                strict,
+                kernels,
+                sources,
+                scripts,
+            },
+        )?)),
+        Commands::Projects { roots, depth } => Ok(Some(verify::projects(&roots, depth)?)),
         Commands::Mcp => {
             mcp::serve()?;
             Ok(None)

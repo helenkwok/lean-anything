@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use crate::commands::{self, App};
 use crate::docling_bridge::IngestOptions;
 use crate::error::{Error, Result};
+use crate::verify;
 use crate::VERSION;
 
 pub fn serve() -> Result<()> {
@@ -111,6 +112,20 @@ fn call_tool(app: &mut App, params: &Value) -> Result<Value> {
             let project = required_path(&args, "project")?;
             commands::gate(&project)?
         }
+        "verify" => {
+            let project = required_path(&args, "project")?;
+            verify::verify(
+                &project,
+                &verify::Options {
+                    clean: args_bool(&args, "clean"),
+                    strict: args_bool(&args, "strict"),
+                    kernels: args_bool(&args, "kernels"),
+                    sources: optional_path(&args, "sources")?,
+                    scripts: Vec::new(),
+                },
+            )?
+        }
+        "projects" => verify::projects(&[required_path(&args, "root")?], 3)?,
         _ => return Err(Error::message(format!("unknown tool {name}"))),
     };
     let text = serde_json::to_string_pretty(&output.evidence)?;
@@ -195,6 +210,22 @@ fn tool_specs() -> Vec<Value> {
             "type": "object",
             "properties": {"project": {"type": "string"}},
             "required": ["project"]
+        })),
+        tool("verify", "Check any Lake project, whatever library it uses: toolchain drift, forbidden shortcuts, build, axioms of every theorem, tests, seeded mistakes, and quotes when sources are given. clean checks a throwaway copy of HEAD.", json!({
+            "type": "object",
+            "properties": {
+                "project": {"type": "string"},
+                "clean": {"type": "boolean"},
+                "strict": {"type": "boolean", "description": "fail on build warnings"},
+                "kernels": {"type": "boolean", "description": "also run every kernel bundled with Lean 4.35+, and comparator.json"},
+                "sources": {"type": "string", "description": "YAML list of quoted documents"}
+            },
+            "required": ["project"]
+        })),
+        tool("projects", "List the Lake projects under a folder and where their Lean versions disagree.", json!({
+            "type": "object",
+            "properties": {"root": {"type": "string"}},
+            "required": ["root"]
         })),
     ]
 }

@@ -1,0 +1,6 @@
+name = "demo-core"
+version = "0.1.0"
+defaultTargets = ["RuleCore"]
+
+[[lean_lib]]
+name = "RuleCore"
