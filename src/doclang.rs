@@ -9,6 +9,7 @@ use roxmltree::{Document, Node};
 use crate::evidence::sha256_hex;
 use crate::ingest::{build_passage, IdStack, Passage, PassageDraft, PassageKind};
 use crate::location::BBox;
+use crate::table::{grid_text, GridCell};
 use crate::{ingest::normalize_newlines, MANIFEST_SCHEMA};
 
 pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifest, String> {
@@ -22,6 +23,7 @@ pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifes
         ids: IdStack::new(),
         page: 1,
         title: None,
+        silent_pictures: Vec::new(),
     };
     parser.walk(find_root(&doc));
     Ok(crate::ingest::Manifest {
@@ -32,6 +34,7 @@ pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifes
         passages: parser.passages,
         format: Some("doclang".to_string()),
         conversion: None,
+        silent_pictures: parser.silent_pictures,
         decisions: Vec::new(),
     })
 }
@@ -42,6 +45,7 @@ struct Parser<'a> {
     ids: IdStack,
     page: u32,
     title: Option<String>,
+    silent_pictures: Vec<u32>,
 }
 
 impl<'a> Parser<'a> {
@@ -70,16 +74,82 @@ impl<'a> Parser<'a> {
                 self.walk_children(node)
             }
             "location" | "loc" | "thread" | "label" | "layer" | "custom" | "src"
-            | "description" | "summary" | "content" | "marker" | "ldiv" | "fcel" | "ched"
-            | "rhed" | "ecel" | "corn" | "srow" | "lcel" | "ucel" | "xcel" | "nl" => {}
+            | "description" | "summary" | "content" | "ldiv" | "fcel" | "ched" | "rhed"
+            | "ecel" | "corn" | "srow" | "lcel" | "ucel" | "xcel" | "nl" => {}
             other if other.starts_with("loc_") => {}
             _ => self.walk_children(node),
         }
     }
 
+    /// Text that sits in a container with no `<text>` around it is a paragraph of its own.
+    /// DocLang calls it virtual text, and Docling writes every paragraph with bold, italic, or
+    /// other formatting inside it that way.
     fn walk_children(&mut self, node: Node<'_, '_>) {
-        for child in node.children() {
-            self.walk(child);
+        self.walk_nodes(&node.children().collect::<Vec<_>>());
+    }
+
+    fn walk_nodes(&mut self, nodes: &[Node<'_, '_>]) {
+        let mut run: Vec<Node<'_, '_>> = Vec::new();
+        for &child in nodes {
+            if is_virtual_text_part(child) {
+                run.push(child);
+            } else if !child.is_comment() && !child.is_pi() {
+                self.virtual_text(&run);
+                run.clear();
+                self.walk(child);
+            }
+        }
+        self.virtual_text(&run);
+    }
+
+    fn virtual_text(&mut self, run: &[Node<'_, '_>]) {
+        let has_own_text = run
+            .iter()
+            .any(|node| !is_inline_block(*node) && !render_nodes(&[*node], false).is_empty());
+        if !has_own_text {
+            // Formulas and code between blocks, with no sentence around them.
+            for node in run {
+                if node.is_element() {
+                    self.walk(*node);
+                }
+            }
+            return;
+        }
+        let text = render_nodes(run, false);
+        let account = render_nodes(run, true);
+        // The line span covers the words, not the white space that leads up to them.
+        let filled = |node: &&Node<'_, '_>| !render_nodes(&[**node], false).is_empty();
+        let first = run.iter().find(filled).copied().unwrap_or(run[0]);
+        let last = run.iter().rev().find(filled).copied().unwrap_or(first);
+        self.emit(
+            PassageKind::Paragraph,
+            "p",
+            0,
+            text,
+            Some(account),
+            first,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        let lines = self.line_starts;
+        if let Some(passage) = self.passages.last_mut() {
+            let (start, end) = (text_start(first), text_end(last));
+            passage.start_line = line_no(lines, start);
+            passage.end_line = line_no(lines, end.saturating_sub(1).max(start));
+            passage.bbox = BBox::from_locations(&locations_in(run));
+        }
+        for node in run {
+            if node.is_element() {
+                if is_inline_block(*node) {
+                    self.walk(*node);
+                } else {
+                    self.walk_nested(*node);
+                }
+            }
         }
     }
 
@@ -223,6 +293,7 @@ impl<'a> Parser<'a> {
         self.emit_captions(node);
         let display = render_element(node, false);
         if display.is_empty() {
+            self.silent_pictures.push(self.page);
             return;
         }
         self.emit(
@@ -244,6 +315,7 @@ impl<'a> Parser<'a> {
     fn list(&mut self, node: Node<'_, '_>) {
         let children: Vec<Node<'_, '_>> = node.children().collect();
         let mut items: Vec<Vec<Node<'_, '_>>> = Vec::new();
+        let mut before: Vec<Node<'_, '_>> = Vec::new();
         let mut current: Option<Vec<Node<'_, '_>>> = None;
         for child in children {
             if child.is_element() && local(child) == "ldiv" {
@@ -253,11 +325,14 @@ impl<'a> Parser<'a> {
                 current = Some(vec![child]);
             } else if let Some(item) = current.as_mut() {
                 item.push(child);
+            } else {
+                before.push(child);
             }
         }
         if let Some(item) = current {
             items.push(item);
         }
+        self.walk_nodes(&before);
         for item in items {
             let display = render_nodes(&item, false);
             let account = render_nodes(&item, true);
@@ -462,13 +537,19 @@ fn table_cells<'a, 'input>(node: Node<'a, 'input>) -> Vec<RawCell<'a, 'input>> {
                 col += 1;
                 continue;
             }
-            if name == "ucel" || name == "xcel" {
-                if let Some(above) = cells.iter_mut().rev().find(|cell| cell.col == col) {
+            if name == "ucel" {
+                if let Some(above) = cells
+                    .iter_mut()
+                    .rev()
+                    .find(|cell| cell.col == col && cell.row + cell.row_span == row)
+                {
                     above.row_span += 1;
-                    if name == "xcel" {
-                        above.col_span += 1;
-                    }
                 }
+                col += 1;
+                continue;
+            }
+            if name == "xcel" {
+                // Inside a merge of rows and columns: `lcel` and `ucel` already sized it.
                 col += 1;
                 continue;
             }
@@ -484,22 +565,18 @@ fn table_cells<'a, 'input>(node: Node<'a, 'input>) -> Vec<RawCell<'a, 'input>> {
 }
 
 fn render_grid(cells: &[RawCell<'_, '_>]) -> String {
-    if cells.is_empty() {
-        return String::new();
-    }
-    let mut rows: Vec<Vec<String>> = Vec::new();
-    for cell in cells {
-        let text = render_nodes(&cell.nodes, false);
-        let row = usize::try_from(cell.row).unwrap_or(0);
-        if rows.len() <= row {
-            rows.resize(row + 1, Vec::new());
-        }
-        rows[row].push(text);
-    }
-    rows.into_iter()
-        .map(|row| row.join(" | "))
-        .collect::<Vec<_>>()
-        .join("\n")
+    grid_text(
+        cells
+            .iter()
+            .map(|cell| GridCell {
+                row: cell.row,
+                col: cell.col,
+                row_span: cell.row_span,
+                col_span: cell.col_span,
+                text: render_nodes(&cell.nodes, false),
+            })
+            .collect(),
+    )
 }
 
 fn bbox_of_nodes(nodes: &[Node<'_, '_>]) -> Option<BBox> {
@@ -520,6 +597,54 @@ fn bbox_of_nodes(nodes: &[Node<'_, '_>]) -> Option<BBox> {
 
 fn is_cell_start(name: &str) -> bool {
     matches!(name, "fcel" | "ched" | "rhed" | "ecel" | "corn" | "srow")
+}
+
+/// Formatting and other text-level elements, which never start a passage of their own.
+fn is_inline(name: &str) -> bool {
+    matches!(
+        name,
+        "bold"
+            | "italic"
+            | "underline"
+            | "strikethrough"
+            | "subscript"
+            | "superscript"
+            | "handwriting"
+            | "rtl"
+            | "content"
+            | "br"
+            | "checkbox"
+    )
+}
+
+/// A formula or code element reads as part of a sentence when there is text beside it.
+fn is_inline_block(node: Node<'_, '_>) -> bool {
+    node.is_element() && matches!(local(node), "formula" | "code")
+}
+
+fn is_virtual_text_part(node: Node<'_, '_>) -> bool {
+    node.is_text()
+        || is_inline_block(node)
+        || (node.is_element()
+            && (is_inline(local(node))
+                || matches!(local(node), "location" | "loc")
+                || local(node).starts_with("loc_")))
+}
+
+fn text_start(node: Node<'_, '_>) -> usize {
+    let lead = node
+        .text()
+        .filter(|_| node.is_text())
+        .map_or(0, |text| text.len() - text.trim_start().len());
+    node.range().start + lead
+}
+
+fn text_end(node: Node<'_, '_>) -> usize {
+    let tail = node
+        .text()
+        .filter(|_| node.is_text())
+        .map_or(0, |text| text.len() - text.trim_end().len());
+    node.range().end.saturating_sub(tail)
 }
 
 fn is_nested_block(name: &str) -> bool {
@@ -574,8 +699,12 @@ fn label_value(node: Node<'_, '_>) -> Option<String> {
 }
 
 fn location_values(node: Node<'_, '_>) -> Vec<i64> {
+    locations_in(&node.children().collect::<Vec<_>>())
+}
+
+fn locations_in(nodes: &[Node<'_, '_>]) -> Vec<i64> {
     let mut values = Vec::new();
-    for child in node.children() {
+    for &child in nodes {
         if !child.is_element() {
             continue;
         }
@@ -667,11 +796,23 @@ fn collect_node(node: Node<'_, '_>, skip_nested: bool, in_content: bool, segs: &
     if skip_nested && is_nested_block(name) {
         return;
     }
+    if name == "br" {
+        segs.push(Seg::Raw(" ".to_string()));
+        return;
+    }
     if is_skipped_head(name) || name.starts_with("loc_") || is_cell_start(name) || name == "nl" {
         return;
     }
+    // Blocks side by side are separate words: `<marker>4.</marker>50 dollars` is not 4.50.
+    let block = !is_inline(name) && !is_inline_block(node);
+    if block {
+        segs.push(Seg::Raw(" ".to_string()));
+    }
     for child in node.children() {
         collect_node(child, skip_nested, in_content, segs);
+    }
+    if block {
+        segs.push(Seg::Raw(" ".to_string()));
     }
 }
 
@@ -737,6 +878,140 @@ mod tests {
             text,
             "Water (H2O) is clear and odorless. This keeps two  spaces as written."
         );
+    }
+
+    fn texts(xml: &str) -> Vec<(PassageKind, String)> {
+        parse("t.dclg", xml)
+            .expect("parse")
+            .passages
+            .into_iter()
+            .map(|passage| (passage.kind, passage.text))
+            .collect()
+    }
+
+    #[test]
+    fn text_outside_an_element_is_a_paragraph() {
+        let xml = r#"<doclang>
+  <text>Before.</text>
+  A meal <bold>must not</bold> exceed 75 dollars.
+  <group>In a group, <formula>x = 3</formula> holds.</group>
+  <page_break/>
+  <location value="1"/><location value="2"/><location value="3"/><location value="4"/>
+  <italic>Except</italic> for alcohol.
+  <formula>y = 4</formula>
+</doclang>"#;
+        let manifest = parse("t.dclg", xml).expect("parse");
+        let found: Vec<_> = manifest
+            .passages
+            .iter()
+            .map(|passage| (passage.kind, passage.text.as_str(), passage.start_line))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (PassageKind::Paragraph, "Before.", 2),
+                (
+                    PassageKind::Paragraph,
+                    "A meal must not exceed 75 dollars.",
+                    3
+                ),
+                (PassageKind::Paragraph, "In a group, x = 3 holds.", 4),
+                (PassageKind::Formula, "x = 3", 4),
+                (PassageKind::Paragraph, "Except for alcohol. y = 4", 7),
+                (PassageKind::Formula, "y = 4", 8),
+            ]
+        );
+        assert_eq!(manifest.passages[4].pages, [2]);
+        assert!(manifest.passages[4].bbox.is_some());
+        assert_eq!(manifest.passages[1].comparators.len(), 1);
+    }
+
+    #[test]
+    fn no_element_loses_its_text() {
+        // Every DocLang 0.11 element that can hold text. Descriptions and summaries are left
+        // out on purpose: a model wrote them, not the author of the document.
+        let blocks = [
+            "text",
+            "heading",
+            "caption",
+            "footnote",
+            "page_header",
+            "page_footer",
+            "formula",
+            "code",
+            "key",
+            "value",
+            "hint",
+            "field_heading",
+            "marker",
+            "handwriting",
+            "rtl",
+            "content",
+            "bold",
+            "italic",
+            "underline",
+            "strikethrough",
+            "subscript",
+            "superscript",
+            "group",
+            "index",
+            "field_region",
+            "field_item",
+            "picture",
+            "track",
+            "voice",
+            "chapter",
+        ];
+        for name in blocks {
+            let xml = format!("<doclang><text>a</text><{name}>word 41</{name}></doclang>");
+            assert!(
+                texts(&xml).iter().any(|(_, text)| text.contains("word 41")),
+                "<{name}> lost its text"
+            );
+        }
+        for (xml, wanted) in [
+            ("<list>Loose 41 <ldiv/>b</list>", "Loose 41"),
+            (
+                "<list><ldiv><marker>4.</marker></ldiv>50 for 41</list>",
+                "4. 50 for 41",
+            ),
+            ("<table><fcel/>over 41<br/>42<nl/></table>", "over 41 42"),
+        ] {
+            let found = texts(&format!("<doclang>{xml}</doclang>"));
+            assert!(
+                found.iter().any(|(_, text)| text == wanted),
+                "{xml}: {found:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_merge_of_rows_and_columns_keeps_its_size() {
+        let xml = "<doclang><table><fcel/>a<fcel/>b<fcel/>c<nl/><fcel/>big<lcel/><fcel/>d<nl/>\
+                   <ucel/><xcel/><fcel/>e<nl/></table></doclang>";
+        let manifest = parse("t.dclg", xml).expect("parse");
+        let span = |text: &str| {
+            let cell = manifest
+                .passages
+                .iter()
+                .find(|passage| passage.text == text)
+                .unwrap();
+            (cell.row_span, cell.col_span)
+        };
+        assert_eq!(span("big"), (Some(2), Some(2)));
+        // `xcel` used to stretch whichever cell stood above it.
+        assert_eq!(span("b"), (Some(1), Some(1)));
+        assert_eq!(
+            manifest.passages[0].text,
+            "a | b | c\nbig | big | d\nbig | big | e"
+        );
+    }
+
+    #[test]
+    fn a_picture_without_text_is_counted() {
+        let xml = "<doclang><picture><caption>Figure 1</caption></picture><page_break/>\
+                   <picture/><picture>Cap 9</picture></doclang>";
+        assert_eq!(parse("t.dclg", xml).unwrap().silent_pictures, [1, 2]);
     }
 
     #[test]

@@ -24,6 +24,7 @@ pub mod location;
 pub mod mcp;
 pub mod records;
 pub mod scan;
+mod table;
 pub mod verify;
 pub mod workspace;
 

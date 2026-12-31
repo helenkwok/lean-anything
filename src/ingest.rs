@@ -123,6 +123,9 @@ pub struct Manifest {
     /// Set when a Docling CLI or docling-serve conversion produced this manifest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversion: Option<ConversionRecord>,
+    /// Pages of pictures that carry no text, one entry per picture. What they show was not read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silent_pictures: Vec<u32>,
     /// OMG DMN 1.6 decisions. Empty unless the source is a `.dmn` file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decisions: Vec<Decision>,
@@ -378,6 +381,7 @@ fn manifest_from_dmn(source_name: &str, text: &str, parsed: dmn::ParsedDmn) -> M
         passages,
         format: None,
         conversion: None,
+        silent_pictures: Vec::new(),
         decisions: parsed.decisions,
     }
 }
@@ -507,6 +511,7 @@ pub fn ingest_text(source_name: &str, original: &str) -> Manifest {
         passages,
         format: None,
         conversion: None,
+        silent_pictures: Vec::new(),
         decisions: Vec::new(),
     }
 }
