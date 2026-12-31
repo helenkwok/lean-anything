@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::evidence::sha256_hex;
 use crate::kinds::{canonical_number, ComparatorKind, OverrideKind};
 use crate::location::BBox;
+use crate::second_reading::Comparison;
 use crate::MANIFEST_SCHEMA;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -140,6 +141,18 @@ pub struct ConversionRecord {
     pub cache: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifact: Option<String>,
+    /// SHA-256 of the converter's output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_hash: Option<String>,
+    /// Copy of that output beside the manifest, so `gate` can parse it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<String>,
+    /// Docling version, when the CLI made the conversion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// The original read again without the converter, and what the manifest lacks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_reading: Option<Comparison>,
 }
 
 struct Frame {

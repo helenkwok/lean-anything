@@ -177,22 +177,27 @@ fn extract(path: &Path, bytes: Vec<u8>) -> Result<String> {
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
     {
-        let run = Command::new("pdftotext")
-            .arg(path)
-            .arg("-")
-            .output()
-            .map_err(|err| Error::message(format!("a PDF source needs `pdftotext`: {err}")))?;
-        if !run.status.success() {
-            return Err(Error::message(format!(
-                "pdftotext failed on {}: {}",
-                path.display(),
-                String::from_utf8_lossy(&run.stderr).trim()
-            )));
-        }
-        return Ok(String::from_utf8_lossy(&run.stdout).into_owned());
+        return pdf_text(path);
     }
     String::from_utf8(bytes)
         .map_err(|_| Error::message(format!("{} is not UTF-8 text", path.display())))
+}
+
+/// The text layer of a PDF, with a form feed after each page.
+pub(crate) fn pdf_text(path: &Path) -> Result<String> {
+    let run = Command::new("pdftotext")
+        .arg(path)
+        .arg("-")
+        .output()
+        .map_err(|err| Error::message(format!("a PDF source needs `pdftotext`: {err}")))?;
+    if !run.status.success() {
+        return Err(Error::message(format!(
+            "pdftotext failed on {}: {}",
+            path.display(),
+            String::from_utf8_lossy(&run.stderr).trim()
+        )));
+    }
+    Ok(String::from_utf8_lossy(&run.stdout).into_owned())
 }
 
 /// Quotation marks, soft hyphens and line breaks differ between a PDF and a quote of it.

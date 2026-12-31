@@ -7,11 +7,13 @@ use regex::Regex;
 use serde::Serialize;
 
 use crate::accounting::{account, source_facts};
+use crate::conversion_check;
 use crate::error::{Error, Result};
 use crate::evidence::{sha256_hex, Authority, Coverage, Evidence, ProvenanceSpan, Status};
 use crate::formalization::{load_formalization, load_manifest, Formalization};
 use crate::lake::{lake_env_lean, project_lean_files};
 use crate::scan::{scan_sources, ProjectScan};
+use crate::second_reading::Comparison;
 use crate::STANDARD_AXIOMS;
 
 const AUDIT_LIMITATIONS: &[&str] = &[
@@ -60,6 +62,14 @@ pub struct AuditReport {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub in_force_traces: Vec<String>,
     pub expectation_failures: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conversion_failures: Vec<String>,
+    /// Text missing from the conversion that `unread` in formalization.yaml accounts for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub acknowledged_unread: Vec<String>,
+    /// The second reading of a converted source, with every item that is missing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_reading: Option<Comparison>,
     pub contestable: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unaccounted_dmn_ids: Vec<String>,
@@ -168,6 +178,13 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
         failures.push("ingest manifest is required for traceability".to_string());
     }
     failures.extend(traceability_failures.iter().cloned());
+
+    let conversion = match (&form, &manifest) {
+        (Some(form), Some(manifest)) => conversion_check::check(project, form, manifest, &cited),
+        _ => conversion_check::Findings::default(),
+    };
+    failures.extend(conversion.failures.iter().cloned());
+    unknowns.extend(conversion.unknowns.iter().cloned());
 
     let dismissals = form
         .as_ref()
@@ -360,6 +377,7 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
     let has_contestable = !contestable.is_empty()
         || !accounting.dismissed.is_empty()
         || !out_of_scope.is_empty()
+        || !conversion.acknowledged.is_empty()
         || scan.rules.iter().any(|rule| {
             matches!(
                 rule.fidelity.as_deref(),
@@ -418,6 +436,9 @@ pub fn audit_project(project: &Path) -> Result<PreparedAudit> {
         completeness_checks: names(&scan.completeness_checks),
         in_force_traces: names(&scan.in_force_traces),
         expectation_failures,
+        conversion_failures: conversion.failures,
+        acknowledged_unread: conversion.acknowledged,
+        second_reading: conversion.comparison,
         contestable,
         unaccounted_dmn_ids: dmn_gaps.missing_ids,
         unaccounted_dmn_hit_policies: dmn_gaps.missing_hit_policies,

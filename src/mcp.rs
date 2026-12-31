@@ -94,6 +94,8 @@ fn call_tool(app: &mut App, params: &Value) -> Result<Value> {
                     docling_bin: optional_string(&args, "docling_bin"),
                     docling_to: optional_string(&args, "docling_to"),
                     cache_dir: optional_path(&args, "cache_dir")?,
+                    refresh: args.get("refresh").and_then(Value::as_bool) == Some(true),
+                    timeout: args.get("convert_timeout").and_then(Value::as_u64),
                 },
             )?
         }
@@ -169,7 +171,9 @@ fn tool_specs() -> Vec<Value> {
                 "docling_url": {"type": "string", "description": "docling-serve base URL"},
                 "docling_bin": {"type": "string", "description": "path to the docling executable"},
                 "docling_to": {"type": "string", "description": "doclang or json"},
-                "cache_dir": {"type": "string", "description": "SHA-256 Docling cache directory"}
+                "cache_dir": {"type": "string", "description": "SHA-256 Docling cache directory"},
+                "refresh": {"type": "boolean", "description": "convert again even when the file is cached"},
+                "convert_timeout": {"type": "integer", "description": "seconds before a conversion is stopped"}
             },
             "required": ["source"]
         })),
