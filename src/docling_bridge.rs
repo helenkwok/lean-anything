@@ -8,16 +8,21 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::conversion_check;
 use crate::doclang;
 use crate::docling_document;
 use crate::evidence::sha256_hex;
 use crate::formats::{self, SourceClass};
 use crate::ingest::{ConversionRecord, Manifest};
+use crate::lean_lsp::kill_tree;
+use crate::second_reading::{self, Missing};
 
 const BASE_LIMITATION: &str = "Ingest is deterministic and does not interpret normative force beyond keyword, quantity, comparator, and override scans.";
 const DOCLANG_LIMITATION: &str = "DocLang page numbers start at 1 and advance at each page_break. Bounding boxes are location values (x0, y0, x1, y1) from the top-left of the page; eight values are a clockwise quadrilateral.";
@@ -30,11 +35,61 @@ pub struct IngestOptions {
     pub docling_bin: Option<String>,
     pub docling_to: Option<String>,
     pub cache_dir: Option<PathBuf>,
+    /// Convert again even when the cache has this file.
+    pub refresh: bool,
+    /// Seconds before a conversion is stopped.
+    pub timeout: Option<u64>,
 }
 
 pub struct PreparedIngest {
     pub manifest: Manifest,
     pub limitations: Vec<String>,
+    /// What this ingest did not read or could not compare.
+    pub unknowns: Vec<String>,
+    /// The converter's output, when there was a conversion.
+    pub artifact: Option<Artifact>,
+}
+
+pub struct Artifact {
+    pub bytes: Vec<u8>,
+    pub extension: &'static str,
+}
+
+/// Long enough for a book on a machine without a GPU.
+const CLI_TIMEOUT: u64 = 1800;
+const HTTP_TIMEOUT: u64 = 180;
+
+/// Where a conversion comes from. The full path or URL stays in the local cache; the manifest,
+/// which people commit, gets only the version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Converter {
+    Serve(String),
+    Cli(PathBuf),
+}
+
+impl Converter {
+    fn id(&self) -> String {
+        match self {
+            Self::Serve(url) => format!("serve {}", convert_endpoint(url)),
+            Self::Cli(bin) => format!("cli {}", bin.display()),
+        }
+    }
+
+    fn backend(&self) -> &'static str {
+        match self {
+            Self::Serve(_) => "serve",
+            Self::Cli(_) => "cli",
+        }
+    }
+}
+
+/// Kept beside a cached conversion, to say what made it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct CacheNote {
+    converter: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version: Option<String>,
+    artifact_hash: String,
 }
 
 #[derive(Debug)]
@@ -89,33 +144,98 @@ pub fn prepare(source: &Path, options: &IngestOptions) -> Result<PreparedIngest,
         .unwrap_or_else(|| PathBuf::from(".lean-anything/cache/docling"));
     let digest = sha256_hex(&bytes);
     let cached = cache_dir.join(format!("{digest}.{}", export.extension()));
-    if cached.is_file() {
-        let artifact = fs::read(&cached).map_err(|err| {
-            BridgeError::Message(format!("cannot read cache {}: {err}", cached.display()))
-        })?;
-        let mut manifest = parse_artifact(source, &bytes, class, &artifact, export)?;
-        manifest.conversion = Some(ConversionRecord {
-            tool: "docling".to_string(),
-            backend: "cache".to_string(),
-            cache: "hit".to_string(),
-            artifact: Some(cached.display().to_string()),
-        });
-        return Ok(finish(manifest));
-    }
-    let (artifact, backend) = convert(source, options, export)?;
+    let note_path = cache_dir.join(format!("{digest}.{}.note", export.extension()));
+    let converter = choose_converter(options);
+    let hit = if options.refresh {
+        None
+    } else {
+        read_cache(&cached, &note_path, converter.as_ref())?
+    };
+    let (artifact, note, backend, cache) = if let Some((artifact, note)) = hit {
+        (artifact, note, "cache", "hit")
+    } else {
+        let converter =
+            converter.ok_or_else(|| BridgeError::Unavailable(unavailable_message(source)))?;
+        let (artifact, version) = convert(source, &converter, export, options.timeout)?;
+        let note = CacheNote {
+            converter: converter.id(),
+            version,
+            artifact_hash: formats::raw_hash(&artifact),
+        };
+        (artifact, Some(note), converter.backend(), "miss")
+    };
     let mut manifest = parse_artifact(source, &bytes, class, &artifact, export)?;
-    if let Some(parent) = cached.parent() {
-        fs::create_dir_all(parent)
+    if cache == "miss" {
+        fs::create_dir_all(&cache_dir)
             .map_err(|err| BridgeError::Message(format!("cannot create cache directory: {err}")))?;
+        let text = serde_json::to_vec_pretty(&note)
+            .map_err(|err| BridgeError::Message(err.to_string()))?;
+        write_atomic(&cached, &artifact)?;
+        write_atomic(&note_path, &text)?;
     }
-    write_atomic(&cached, &artifact)?;
+    let mut unknowns = Vec::new();
+    let second_reading = match second_reading::read(source, &bytes) {
+        Ok(reading) => Some(second_reading::compare(&manifest, &reading)),
+        Err(reason) => {
+            unknowns.push(conversion_check::not_compared(
+                &source.display().to_string(),
+                &reason,
+            ));
+            None
+        }
+    };
+    if let Some(comparison) = &second_reading {
+        unknowns.extend(comparison.missing.iter().map(Missing::describe));
+        unknowns.extend(conversion_check::no_text(comparison));
+    }
     manifest.conversion = Some(ConversionRecord {
         tool: "docling".to_string(),
-        backend,
-        cache: "miss".to_string(),
+        backend: backend.to_string(),
+        cache: cache.to_string(),
         artifact: Some(cached.display().to_string()),
+        artifact_hash: Some(formats::raw_hash(&artifact)),
+        saved: None,
+        version: note.and_then(|note| note.version),
+        second_reading,
     });
-    Ok(finish(manifest))
+    let mut prepared = finish(manifest);
+    prepared.unknowns.extend(unknowns);
+    prepared.artifact = Some(Artifact {
+        bytes: artifact,
+        extension: export.extension(),
+    });
+    Ok(prepared)
+}
+
+/// The converter's output, with a note unless an older version cached it.
+type Cached = (Vec<u8>, Option<CacheNote>);
+
+/// A cached conversion made by another converter is not a hit: it would be reported as the work
+/// of the one that was asked for. With no converter to ask, whatever is cached is used.
+fn read_cache(
+    cached: &Path,
+    note_path: &Path,
+    converter: Option<&Converter>,
+) -> Result<Option<Cached>, BridgeError> {
+    if !cached.is_file() {
+        return Ok(None);
+    }
+    let artifact = fs::read(cached).map_err(|err| {
+        BridgeError::Message(format!("cannot read cache {}: {err}", cached.display()))
+    })?;
+    let note: Option<CacheNote> = fs::read(note_path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    let intact = note
+        .as_ref()
+        .is_some_and(|note| note.artifact_hash == formats::raw_hash(&artifact));
+    let wanted = match (converter, &note) {
+        (Some(converter), Some(note)) => intact && note.converter == converter.id(),
+        (Some(_), None) => false,
+        (None, Some(_)) => intact,
+        (None, None) => true,
+    };
+    Ok(wanted.then_some((artifact, note)))
 }
 
 pub fn unavailable_message(source: &Path) -> String {
@@ -140,9 +260,17 @@ fn finish(manifest: Manifest) -> PreparedIngest {
             conversion.artifact.as_deref().unwrap_or("(uncached)")
         ));
     }
+    if manifest.conversion.is_none() && manifest.format.is_some() {
+        limitations.push("This file is the output of a converter that lean-anything did not run. Nothing here compares it with the document it was made from; ingest that document to do so.".to_string());
+    }
+    let unknowns = conversion_check::silent_pictures(&manifest)
+        .into_iter()
+        .collect();
     PreparedIngest {
         manifest,
         limitations,
+        unknowns,
+        artifact: None,
     }
 }
 
@@ -164,28 +292,39 @@ fn parse_artifact(
     export: ExportKind,
 ) -> Result<Manifest, BridgeError> {
     let name = source.display().to_string();
-    let text = String::from_utf8_lossy(artifact);
-    let mut manifest = match export {
-        ExportKind::Json => docling_document::parse(&name, &text).or_else(|json_err| {
-            doclang::parse(&name, &text).map_err(|xml_err| {
-                BridgeError::Message(format!(
-                    "Docling output was neither DoclingDocument JSON ({json_err}) nor DocLang ({xml_err})"
-                ))
-            })
-        })?,
-        ExportKind::Doclang => doclang::parse(&name, &text).or_else(|xml_err| {
-            docling_document::parse(&name, &text).map_err(|json_err| {
-                BridgeError::Message(format!(
-                    "Docling output was neither DocLang ({xml_err}) nor DoclingDocument JSON ({json_err})"
-                ))
-            })
-        })?,
-    };
+    let mut manifest = parse_export(&name, artifact, export)?;
     if matches!(class, SourceClass::NeedsDocling) {
         manifest.source = name;
         manifest.source_hash = formats::raw_hash(original);
     }
     Ok(manifest)
+}
+
+/// Parses a kept conversion again, for `gate`.
+pub(crate) fn parse_converted(name: &str, artifact: &[u8]) -> Result<Manifest, String> {
+    parse_export(name, artifact, ExportKind::Doclang).map_err(|err| match err {
+        BridgeError::Message(text) | BridgeError::Unavailable(text) => text,
+    })
+}
+
+fn parse_export(name: &str, artifact: &[u8], export: ExportKind) -> Result<Manifest, BridgeError> {
+    let text = String::from_utf8_lossy(artifact);
+    match export {
+        ExportKind::Json => docling_document::parse(name, &text).or_else(|json_err| {
+            doclang::parse(name, &text).map_err(|xml_err| {
+                BridgeError::Message(format!(
+                    "Docling output was neither DoclingDocument JSON ({json_err}) nor DocLang ({xml_err})"
+                ))
+            })
+        }),
+        ExportKind::Doclang => doclang::parse(name, &text).or_else(|xml_err| {
+            docling_document::parse(name, &text).map_err(|json_err| {
+                BridgeError::Message(format!(
+                    "Docling output was neither DocLang ({xml_err}) nor DoclingDocument JSON ({json_err})"
+                ))
+            })
+        }),
+    }
 }
 
 fn export_kind(value: Option<&str>) -> Result<ExportKind, BridgeError> {
@@ -198,24 +337,101 @@ fn export_kind(value: Option<&str>) -> Result<ExportKind, BridgeError> {
     }
 }
 
+fn choose_converter(options: &IngestOptions) -> Option<Converter> {
+    if let Some(url) = configured_url(options) {
+        return Some(Converter::Serve(url));
+    }
+    configured_bin(options)
+        .map(PathBuf::from)
+        .or_else(|| find_on_path("docling"))
+        .map(Converter::Cli)
+}
+
+/// The output, and the converter's version when it can say.
 fn convert(
     source: &Path,
-    options: &IngestOptions,
+    converter: &Converter,
     export: ExportKind,
-) -> Result<(Vec<u8>, String), BridgeError> {
-    if let Some(url) = configured_url(options) {
-        let bytes = convert_http(source, &url, export)?;
-        return Ok((bytes, "serve".to_string()));
+    timeout: Option<u64>,
+) -> Result<(Vec<u8>, Option<String>), BridgeError> {
+    match converter {
+        Converter::Serve(url) => {
+            let limit = Duration::from_secs(timeout.unwrap_or(HTTP_TIMEOUT));
+            Ok((convert_http(source, url, export, limit)?, None))
+        }
+        Converter::Cli(bin) => {
+            let limit = Duration::from_secs(timeout.unwrap_or(CLI_TIMEOUT));
+            // Starting Python takes seconds, so ask for the version while it converts.
+            std::thread::scope(|scope| {
+                let version = scope.spawn(|| cli_version(bin, limit));
+                let bytes = convert_cli(bin, source, export, limit)?;
+                Ok((bytes, version.join().ok().flatten()))
+            })
+        }
     }
-    if let Some(bin) = configured_bin(options) {
-        let bytes = convert_cli(Path::new(&bin), source, export)?;
-        return Ok((bytes, "cli".to_string()));
-    }
-    if on_path("docling") {
-        let bytes = convert_cli(Path::new("docling"), source, export)?;
-        return Ok((bytes, "cli".to_string()));
-    }
-    Err(BridgeError::Unavailable(unavailable_message(source)))
+}
+
+fn cli_version(bin: &Path, limit: Duration) -> Option<String> {
+    let scratch = scratch_dir().ok()?;
+    let run = run_limited(Command::new(bin).arg("--version"), limit, &scratch);
+    let _ = fs::remove_dir_all(&scratch);
+    let run = run.ok().filter(|run| run.status.success())?;
+    // `Docling version: 2.159.2`, followed by the versions of its parts.
+    let line = run.stdout.lines().find(|line| !line.trim().is_empty())?;
+    line.split_whitespace()
+        .last()
+        .filter(|word| word.starts_with(|ch: char| ch.is_ascii_digit()))
+        .map(str::to_string)
+}
+
+struct Finished {
+    status: ExitStatus,
+    stdout: String,
+    stderr: String,
+}
+
+enum RunError {
+    Start(std::io::Error),
+    TimedOut,
+}
+
+/// Runs a command and stops it, and everything it started, when `limit` passes. The output goes
+/// to files, because a full pipe would block the command and look like a hang.
+fn run_limited(
+    command: &mut Command,
+    limit: Duration,
+    scratch: &Path,
+) -> Result<Finished, RunError> {
+    let (out, err) = (scratch.join("stdout.txt"), scratch.join("stderr.txt"));
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(fs::File::create(&out).map_err(RunError::Start)?)
+        .stderr(fs::File::create(&err).map_err(RunError::Start)?)
+        .spawn()
+        .map_err(RunError::Start)?;
+    let started = Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().map_err(RunError::Start)? {
+            break status;
+        }
+        if started.elapsed() >= limit {
+            kill_tree(child.id());
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(RunError::TimedOut);
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    let read = |path: &Path| {
+        fs::read(path)
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .unwrap_or_default()
+    };
+    Ok(Finished {
+        status,
+        stdout: read(&out),
+        stderr: read(&err),
+    })
 }
 
 fn configured_url(options: &IngestOptions) -> Option<String> {
@@ -232,27 +448,41 @@ fn nonempty(value: Option<String>) -> Option<String> {
     value.filter(|text| !text.trim().is_empty())
 }
 
-fn on_path(bin: &str) -> bool {
-    let Some(path) = std::env::var_os("PATH") else {
-        return false;
-    };
-    std::env::split_paths(&path).any(|dir| dir.join(bin).is_file())
+fn find_on_path(bin: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(bin))
+        .find(|file| file.is_file())
 }
 
-fn convert_cli(bin: &Path, source: &Path, export: ExportKind) -> Result<Vec<u8>, BridgeError> {
+fn convert_cli(
+    bin: &Path,
+    source: &Path,
+    export: ExportKind,
+    limit: Duration,
+) -> Result<Vec<u8>, BridgeError> {
     let scratch = scratch_dir()?;
     let output = scratch.join(format!("converted.{}", export.extension()));
-    let result = Command::new(bin)
+    let mut command = Command::new(bin);
+    command
         .arg("--quiet")
         .arg("--to")
         .arg(export.as_format())
         .arg("--output-file")
         .arg(&output)
-        .arg(source)
-        .output();
-    let result = match result {
-        Ok(output) => output,
-        Err(err) => {
+        .arg(source);
+    let result = match run_limited(&mut command, limit, &scratch) {
+        Ok(finished) => finished,
+        Err(RunError::TimedOut) => {
+            let _ = fs::remove_dir_all(&scratch);
+            return Err(BridgeError::Message(format!(
+                "`{}` did not finish {} within {} seconds and was stopped; --convert-timeout allows more",
+                bin.display(),
+                source.display(),
+                limit.as_secs()
+            )));
+        }
+        Err(RunError::Start(err)) => {
             let _ = fs::remove_dir_all(&scratch);
             return Err(BridgeError::Message(format!(
                 "failed to run `{}`: {err}. {}",
@@ -262,8 +492,7 @@ fn convert_cli(bin: &Path, source: &Path, export: ExportKind) -> Result<Vec<u8>,
         }
     };
     if !result.status.success() {
-        let stderr = String::from_utf8_lossy(&result.stderr);
-        let stdout = String::from_utf8_lossy(&result.stdout);
+        let (stderr, stdout) = (&result.stderr, &result.stdout);
         let _ = fs::remove_dir_all(&scratch);
         return Err(BridgeError::Message(format!(
             "`{} --to {}` exited {}\n{stderr}{stdout}",
@@ -317,7 +546,12 @@ fn walk_files(dir: &Path, found: &mut Vec<PathBuf>) -> std::io::Result<()> {
     Ok(())
 }
 
-fn convert_http(source: &Path, base: &str, export: ExportKind) -> Result<Vec<u8>, BridgeError> {
+fn convert_http(
+    source: &Path,
+    base: &str,
+    export: ExportKind,
+    limit: Duration,
+) -> Result<Vec<u8>, BridgeError> {
     let bytes = fs::read(source).map_err(|err| BridgeError::Message(err.to_string()))?;
     let filename = source
         .file_name()
@@ -326,9 +560,7 @@ fn convert_http(source: &Path, base: &str, export: ExportKind) -> Result<Vec<u8>
         .replace(['"', '\r', '\n'], "");
     let (content_type, body) = multipart(&filename, &bytes, export.as_format());
     let url = convert_endpoint(base);
-    let agent = ureq::AgentBuilder::new()
-        .timeout(Duration::from_secs(180))
-        .build();
+    let agent = ureq::AgentBuilder::new().timeout(limit).build();
     let response = agent
         .post(&url)
         .set("Content-Type", &content_type)
@@ -424,12 +656,15 @@ fn payload_from_response(bytes: &[u8], export: ExportKind) -> Result<Vec<u8>, Br
 }
 
 fn scratch_dir() -> Result<PathBuf, BridgeError> {
+    // Two scratch folders can be asked for in the same nanosecond.
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let next = NEXT.fetch_add(1, Ordering::Relaxed);
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
     let dir = std::env::temp_dir().join(format!(
-        "lean-anything-docling-{}-{nanos}",
+        "lean-anything-docling-{}-{nanos}-{next}",
         std::process::id()
     ));
     fs::create_dir_all(&dir)

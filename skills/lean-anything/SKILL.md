@@ -54,7 +54,7 @@ The scaffold pins `leanprover/lean4:v4.37.0` and Lake options `autoImplicit = fa
 
    You can also run Docling's MCP server next to this one (`uvx --from=docling-mcp docling-mcp-server --transport stdio`). Docling converts the raw file; then call this server's `ingest` tool on the `.dclg` or DoclingDocument JSON it wrote.
 
-   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. A `.dmn` source also has `decisions`: ids, hit policy, columns, rules, and parsed unary tests, each with a line span and `sha256`. For DocLang and DoclingDocument passages, also trust `section_path`, `pages`, `bbox` (`x0`,`y0`,`x1`,`y1`,`coord_origin`), `row`/`col` on table cells, and `formula` (the raw formula text). Re-run ingest after every source edit. `gate` fails when the manifest hash or the decision list is stale. A raw file that went through Docling is freshness-checked by the source bytes' SHA-256; native Markdown, `.dmn`, `.dclg`, and DoclingDocument JSON are re-parsed.
+   Trust the manifest's passage ids, `text`, quantities, comparators, and overrides. A `.dmn` source also has `decisions`: ids, hit policy, columns, rules, and parsed unary tests, each with a line span and `sha256`. For DocLang and DoclingDocument passages, also trust `section_path`, `pages`, `bbox` (`x0`,`y0`,`x1`,`y1`,`coord_origin`), `row`/`col` on table cells, and `formula` (the raw formula text). Re-run ingest after every source edit. `gate` fails when the manifest hash or the decision list is stale. A raw file that went through Docling is checked three ways: the SHA-256 of its bytes, a second parse of the converted file kept beside the manifest, and a second reading of the original without Docling. Native Markdown, `.dmn`, `.dclg`, and DoclingDocument JSON are re-parsed.
 
 2. Import `LeanAnything`. For each normative passage, add a `Rule` whose `ref.quote` is exactly `text` and whose `ref.contentHash` is the SHA-256 hex of that quote (no `sha256:` prefix). Map cues:
 
@@ -109,6 +109,8 @@ The scaffold pins `leanprover/lean4:v4.37.0` and Lake options `autoImplicit = fa
    - `unaccounted dmn id` — copy that id into a Lean string in the table or the `Rule`.
    - `unaccounted dmn hit policy` — set `hitPolicy := .unique` (or the constructor for that policy) in the model, once per table that uses it.
    - `unaccounted dmn literal` — use the numeral, and for a comparator the constructor, outside comments and strings.
+   - `unread page 3: the original has ...` — the converter lost text. Open the original there. Convert again with `--docling-to json`, or, if what is missing does not belong in the model, add an `unread` entry with `location`, `items`, and `reason`. That forces authority `Contestable`. The full list is in `audit.second_reading.missing`.
+   - `do not match the kept conversion` — re-run ingest. Do not edit the manifest.
    - `nonstandard axiom` — delete the axiom and prove the claim. The mathlib profile does not add axioms.
    - `sorry` / `admit` — close the proof. Do not suppress the warning.
 

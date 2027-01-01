@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::evidence::sha256_hex;
 use crate::kinds::{canonical_number, ComparatorKind, OverrideKind};
 use crate::location::BBox;
+use crate::second_reading::Comparison;
 use crate::MANIFEST_SCHEMA;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -123,6 +124,9 @@ pub struct Manifest {
     /// Set when a Docling CLI or docling-serve conversion produced this manifest.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversion: Option<ConversionRecord>,
+    /// Pages of pictures that carry no text, one entry per picture. What they show was not read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub silent_pictures: Vec<u32>,
     /// OMG DMN 1.6 decisions. Empty unless the source is a `.dmn` file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decisions: Vec<Decision>,
@@ -137,6 +141,18 @@ pub struct ConversionRecord {
     pub cache: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub artifact: Option<String>,
+    /// SHA-256 of the converter's output.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub artifact_hash: Option<String>,
+    /// Copy of that output beside the manifest, so `gate` can parse it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<String>,
+    /// Docling version, when the CLI made the conversion.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// The original read again without the converter, and what the manifest lacks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub second_reading: Option<Comparison>,
 }
 
 struct Frame {
@@ -378,6 +394,7 @@ fn manifest_from_dmn(source_name: &str, text: &str, parsed: dmn::ParsedDmn) -> M
         passages,
         format: None,
         conversion: None,
+        silent_pictures: Vec::new(),
         decisions: parsed.decisions,
     }
 }
@@ -507,6 +524,7 @@ pub fn ingest_text(source_name: &str, original: &str) -> Manifest {
         passages,
         format: None,
         conversion: None,
+        silent_pictures: Vec::new(),
         decisions: Vec::new(),
     }
 }
@@ -826,9 +844,7 @@ fn extract_comparators(line: &str, line_no: u32) -> Vec<ExtractedComparator> {
     while index < lower.len() {
         if let Some((kind, len)) = match_phrase(&lower, index, PHRASES) {
             let raw = line[index..index + len].to_string();
-            let window = &line[index + len..];
-            let window = &window[..window.len().min(40)];
-            let value = first_quantity(window);
+            let value = first_quantity(&line[index + len..]);
             found.push(ExtractedComparator {
                 kind,
                 raw,
@@ -864,7 +880,8 @@ fn match_phrase(lower: &str, index: usize, phrases: &[Phrase]) -> Option<(Compar
     for phrase in phrases {
         let end = index + phrase.text.len();
         if end <= lower.len()
-            && lower[index..end].eq_ignore_ascii_case(phrase.text)
+            // `get`, because `end` can fall inside a curly quote or another long character.
+            && lower.get(index..end) == Some(phrase.text)
             && boundary_before(lower, index)
             && boundary_after(lower, end)
         {
@@ -894,9 +911,13 @@ fn boundary_after(text: &str, index: usize) -> bool {
     }
 }
 
-fn first_quantity(window: &str) -> Option<String> {
-    for found in NUMBER_RE.find_iter(window) {
-        if classify_number(window, found.start(), found.end(), false) == NumberRole::Quantity {
+/// The first quantity that starts within 40 bytes of a comparator.
+fn first_quantity(after: &str) -> Option<String> {
+    for found in NUMBER_RE
+        .find_iter(after)
+        .take_while(|found| found.start() < 40)
+    {
+        if classify_number(after, found.start(), found.end(), false) == NumberRole::Quantity {
             return Some(canonical_number(found.as_str()));
         }
     }
@@ -912,7 +933,7 @@ fn extract_overrides(line: &str, line_no: u32) -> Vec<ExtractedOverride> {
         for phrase in OVERRIDE_PHRASES {
             let end = index + phrase.text.len();
             if end <= lower.len()
-                && &lower[index..end] == phrase.text
+                && lower.get(index..end) == Some(phrase.text)
                 && boundary_before(&lower, index)
                 && boundary_after(&lower, end)
             {
@@ -978,6 +999,32 @@ fn ascii_lower_copy(line: &str) -> String {
 mod tests {
     use super::ingest_text;
     use crate::kinds::{ComparatorKind, OverrideKind};
+
+    #[test]
+    fn long_characters_beside_a_phrase_do_not_stop_the_scan() {
+        // Each of these made the scan slice a string inside a character and stop.
+        for text in [
+            "A meal must not exceed \u{201c}75 dollars\u{201d}.",
+            "\u{394}T is at least 3 hours\u{2014}unless \u{201c}waived\u{201d}.",
+            "No more than \u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}\u{20ac}.",
+        ] {
+            assert_eq!(ingest_text("s.md", text).passages.len(), 1, "{text}");
+        }
+        let manifest = ingest_text("s.md", "A meal must not exceed \u{201c}75 dollars\u{201d}.");
+        assert_eq!(
+            manifest.passages[0].comparators[0].value.as_deref(),
+            Some("75")
+        );
+        // The number begins 37 bytes after the phrase, and used to be cut to `$5,0`.
+        let manifest = ingest_text(
+            "s.md",
+            "The total may be at most, in any one complete calendar year, $5,000.",
+        );
+        assert_eq!(
+            manifest.passages[0].comparators[0].value.as_deref(),
+            Some("5000")
+        );
+    }
 
     #[test]
     fn not_exceeding_is_le_and_does_not_also_emit_gt() {

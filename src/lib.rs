@@ -7,6 +7,7 @@
 pub mod accounting;
 pub mod audit;
 pub mod commands;
+pub mod conversion_check;
 pub mod dmn;
 pub mod doclang;
 pub mod docling_bridge;
@@ -24,6 +25,8 @@ pub mod location;
 pub mod mcp;
 pub mod records;
 pub mod scan;
+pub mod second_reading;
+mod table;
 pub mod verify;
 pub mod workspace;
 

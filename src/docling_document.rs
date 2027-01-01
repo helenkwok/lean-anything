@@ -13,6 +13,7 @@ use crate::ingest::{
     build_passage, normalize_newlines, unique_id, IdStack, Passage, PassageDraft, PassageKind,
 };
 use crate::location::BBox;
+use crate::table::{grid_text, GridCell};
 use crate::MANIFEST_SCHEMA;
 
 pub fn is_docling_document(value: &Value) -> bool {
@@ -49,6 +50,8 @@ pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifes
         ids: IdStack::new(),
         seen: HashSet::new(),
         title: None,
+        silent_pictures: Vec::new(),
+        depth: 0,
     };
     if let Some(furniture) = value.get("furniture") {
         parser.walk_children(furniture);
@@ -84,6 +87,7 @@ pub fn parse(source_name: &str, original: &str) -> Result<crate::ingest::Manifes
         passages: parser.passages,
         format: Some("docling_document".to_string()),
         conversion: None,
+        silent_pictures: parser.silent_pictures,
         decisions: Vec::new(),
     })
 }
@@ -96,7 +100,12 @@ struct Parser<'a> {
     ids: IdStack,
     seen: HashSet<String>,
     title: Option<String>,
+    silent_pictures: Vec<u32>,
+    depth: u32,
 }
+
+/// A group that contains itself would otherwise never end.
+const MAX_DEPTH: u32 = 64;
 
 impl<'a> Parser<'a> {
     fn walk_children(&mut self, node: &Value) {
@@ -134,6 +143,16 @@ impl<'a> Parser<'a> {
                 self.text_item(&item);
                 self.walk_children(&item);
             }
+            // One paragraph that Docling cut at every change of formatting.
+            "groups" if item.get("label").and_then(Value::as_str) == Some("inline") => {
+                let text = self.inline_text(&item);
+                if !text.trim().is_empty() {
+                    let line = self.line_of_item(&item);
+                    let (pages, bbox) = self.inline_provenance(&item);
+                    self.emit_simple(PassageKind::Paragraph, "p", text.trim(), line, pages, bbox);
+                }
+                self.walk_children(&item);
+            }
             "tables" => self.table_item(&item),
             "pictures" => {
                 self.picture_item(&item);
@@ -150,11 +169,78 @@ impl<'a> Parser<'a> {
         self.doc.pointer(&format!("/{rest}"))
     }
 
+    fn item(&self, refr: &str) -> Option<&'a Value> {
+        let (bucket, index) = split_ref(refr)?;
+        self.doc.get(bucket)?.as_array()?.get(index)
+    }
+
+    /// The text of an inline group, whose runs carry their own spaces. The runs are marked as
+    /// read, so they do not come back as passages of a few words each.
+    fn inline_text(&mut self, group: &Value) -> String {
+        let mut out = String::new();
+        for refr in child_refs(group) {
+            let Some(child) = self.item(&refr) else {
+                continue;
+            };
+            let nested = child.get("label").and_then(Value::as_str) == Some("inline");
+            let run = if refr.starts_with("#/texts/") {
+                item_text(child).to_string()
+            } else if nested && self.seen.insert(refr.clone()) {
+                out.push_str(&self.inline_text(child));
+                continue;
+            } else {
+                continue;
+            };
+            if self.seen.insert(refr) {
+                out.push_str(&run);
+            }
+        }
+        out
+    }
+
+    fn inline_provenance(&self, group: &Value) -> (Vec<u32>, Option<BBox>) {
+        let mut pages = Vec::new();
+        let mut boxes = Vec::new();
+        for child in child_refs(group).iter().filter_map(|refr| self.item(refr)) {
+            let (found, bbox) = provenance(child);
+            for page in found {
+                if !pages.contains(&page) {
+                    pages.push(page);
+                }
+            }
+            boxes.extend(bbox);
+        }
+        // A box of one run would point at part of the sentence.
+        let bbox = if boxes.len() == 1 { boxes.pop() } else { None };
+        (pages, bbox)
+    }
+
+    /// The first child when it is an inline group, which then holds the text of its parent.
+    fn inline_child(&self, item: &Value) -> Option<(String, &'a Value)> {
+        let refr = child_refs(item).into_iter().next()?;
+        let child = self.item(&refr)?;
+        (child.get("label").and_then(Value::as_str) == Some("inline")).then_some((refr, child))
+    }
+
     fn text_item(&mut self, item: &Value) {
         let label = item.get("label").and_then(Value::as_str).unwrap_or("text");
-        let text = item.get("text").and_then(Value::as_str).unwrap_or("");
         let orig = item.get("orig").and_then(Value::as_str).unwrap_or("");
-        let display = if text.is_empty() { orig } else { text };
+        let mut display = item_text(item).to_string();
+        if display.is_empty() {
+            if let Some((refr, group)) = self.inline_child(item) {
+                if self.seen.insert(refr) {
+                    display = self.inline_text(group).trim().to_string();
+                }
+            }
+        }
+        // `1.` or `(a)` is how the rest of the document refers to this item.
+        if let Some(marker) = item.get("marker").and_then(Value::as_str) {
+            let marker = marker.trim();
+            if marker.chars().any(char::is_alphanumeric) && !display.starts_with(marker) {
+                display = format!("{marker} {display}").trim_end().to_string();
+            }
+        }
+        let display = display.as_str();
         if display.is_empty() {
             return;
         }
@@ -341,6 +427,9 @@ impl<'a> Parser<'a> {
             let col = index_field(cell, "start_col_offset_idx");
             let row_span = span_field(cell, "row_span", "end_row_offset_idx", row);
             let col_span = span_field(cell, "col_span", "end_col_offset_idx", col);
+            if let Some(refr) = cell.pointer("/ref/$ref").and_then(Value::as_str) {
+                self.mark_read_in(refr, &squash(text));
+            }
             let cell_bbox = cell.get("bbox").and_then(bbox_value);
             let cell_id = unique_id(&format!("{id}/r{row}c{col}"), &self.passages);
             self.push(
@@ -364,14 +453,56 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn picture_item(&mut self, item: &Value) {
-        let text = item.get("text").and_then(Value::as_str).unwrap_or("");
-        if text.is_empty() {
+    /// A cell with rich content repeats its text in `texts`. Marks what the cell already shows.
+    fn mark_read_in(&mut self, refr: &str, cell_text: &str) {
+        let Some(item) = self.item(refr) else {
+            return;
+        };
+        if refr.starts_with("#/texts/") {
+            if cell_text.contains(&squash(item_text(item))) {
+                self.seen.insert(refr.to_string());
+            }
+        } else if !refr.starts_with("#/groups/") {
             return;
         }
+        if self.depth < MAX_DEPTH {
+            self.depth += 1;
+            for child in child_refs(item) {
+                self.mark_read_in(&child, cell_text);
+            }
+            self.depth -= 1;
+        }
+    }
+
+    fn picture_item(&mut self, item: &Value) {
         let (pages, bbox) = provenance(item);
         let line = self.line_of_item(item);
-        self.emit_simple(PassageKind::Picture, "pic", text, line, pages, bbox);
+        let mut text = item_text(item).to_string();
+        // The numbers behind a chart, which Docling reads from Office files.
+        let chart = item
+            .pointer("/meta/tabular_chart/chart_data/table_cells")
+            .and_then(Value::as_array);
+        if let Some(cells) = chart {
+            let grid = render_cell_grid(cells);
+            if !text.is_empty() && !grid.is_empty() {
+                text.push('\n');
+            }
+            text.push_str(&grid);
+        }
+        if !text.is_empty() {
+            self.emit_simple(PassageKind::Picture, "pic", &text, line, pages, bbox);
+            return;
+        }
+        let read = child_refs(item).iter().any(|refr| {
+            self.item(refr).is_some_and(|child| {
+                let caption = child.get("label").and_then(Value::as_str) == Some("caption");
+                !caption && (!item_text(child).is_empty() || !child_refs(child).is_empty())
+            })
+        });
+        if !read {
+            self.silent_pictures
+                .push(pages.first().copied().unwrap_or(0));
+        }
     }
 
     fn kv_item(&mut self, item: &Value) {
@@ -516,29 +647,40 @@ impl<'a> Parser<'a> {
     }
 }
 
-fn render_cell_grid(cells: &[Value]) -> String {
-    let mut rows: Vec<Vec<(u32, String)>> = Vec::new();
-    for cell in cells {
-        let text = cell.get("text").and_then(Value::as_str).unwrap_or("");
-        let row = index_field(cell, "start_row_offset_idx");
-        let col = index_field(cell, "start_col_offset_idx");
-        let row_index = usize::try_from(row).unwrap_or(0);
-        if rows.len() <= row_index {
-            rows.resize(row_index + 1, Vec::new());
-        }
-        rows[row_index].push((col, text.to_string()));
+fn item_text(item: &Value) -> &str {
+    let text = item.get("text").and_then(Value::as_str).unwrap_or("");
+    if text.is_empty() {
+        item.get("orig").and_then(Value::as_str).unwrap_or("")
+    } else {
+        text
     }
-    rows.into_iter()
-        .map(|mut row| {
-            row.sort_by_key(|(col, _)| *col);
-            row.into_iter()
-                .map(|(_, text)| text)
-                .collect::<Vec<_>>()
-                .join(" | ")
-        })
-        .filter(|row| !row.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
+}
+
+fn squash(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn render_cell_grid(cells: &[Value]) -> String {
+    grid_text(
+        cells
+            .iter()
+            .map(|cell| {
+                let row = index_field(cell, "start_row_offset_idx");
+                let col = index_field(cell, "start_col_offset_idx");
+                GridCell {
+                    row,
+                    col,
+                    row_span: span_field(cell, "row_span", "end_row_offset_idx", row),
+                    col_span: span_field(cell, "col_span", "end_col_offset_idx", col),
+                    text: cell
+                        .get("text")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                }
+            })
+            .collect(),
+    )
 }
 
 fn index_field(cell: &Value, name: &str) -> u32 {
@@ -743,6 +885,94 @@ mod tests {
             .iter()
             .any(|number| number.canonical == "75"));
         assert!(formula.start_line > 1);
+    }
+
+    fn document(texts: serde_json::Value, rest: serde_json::Value) -> crate::ingest::Manifest {
+        let mut doc = json!({
+            "schema_name": "DoclingDocument",
+            "version": "1.8.0",
+            "name": "x",
+            "texts": texts,
+            "body": {"children": []}
+        });
+        for (key, value) in rest.as_object().unwrap() {
+            doc[key] = value.clone();
+        }
+        parse("x.json", &doc.to_string()).expect("parse")
+    }
+
+    #[test]
+    fn a_paragraph_cut_at_its_formatting_is_put_back_together() {
+        let run = |text: &str| json!({"label": "text", "text": text, "children": []});
+        let manifest = document(
+            json!([
+                run("A meal "),
+                run("must not"),
+                run(" exceed 75 dollars."),
+                {"label": "list_item", "text": "", "enumerated": true, "marker": "2.",
+                 "children": [{"$ref": "#/groups/1"}]},
+                run("Taxi fares"),
+                run(" over 40 dollars"),
+                {"label": "list_item", "text": "Tips", "enumerated": false, "marker": "-"},
+            ]),
+            json!({
+                "groups": [
+                    {"label": "inline", "children": [
+                        {"$ref": "#/texts/0"}, {"$ref": "#/texts/1"}, {"$ref": "#/texts/2"}]},
+                    {"label": "inline", "children": [{"$ref": "#/texts/4"}, {"$ref": "#/texts/5"}]},
+                ],
+                "body": {"children": [
+                    {"$ref": "#/groups/0"}, {"$ref": "#/texts/3"}, {"$ref": "#/texts/6"}]}
+            }),
+        );
+        let texts: Vec<_> = manifest.passages.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            [
+                "A meal must not exceed 75 dollars.",
+                "2. Taxi fares over 40 dollars",
+                "Tips"
+            ]
+        );
+        let limit = &manifest.passages[0].comparators[0];
+        assert_eq!(
+            (limit.kind, limit.value.as_deref()),
+            (ComparatorKind::Le, Some("75"))
+        );
+    }
+
+    #[test]
+    fn rich_cells_are_read_once_and_chart_numbers_are_read() {
+        let cell = |row: u32, col: u32, text: &str| {
+            json!({"start_row_offset_idx": row, "end_row_offset_idx": row + 1,
+                   "start_col_offset_idx": col, "end_col_offset_idx": col + 1, "text": text})
+        };
+        let mut rich = cell(0, 0, "At most 200 dollars");
+        rich["ref"] = json!({"$ref": "#/groups/0"});
+        let manifest = document(
+            json!([
+                {"label": "text", "text": "At most "},
+                {"label": "text", "text": "200 dollars"},
+            ]),
+            json!({
+                "groups": [{"label": "unspecified", "children": [
+                    {"$ref": "#/texts/0"}, {"$ref": "#/texts/1"}]}],
+                "tables": [{"label": "table", "data": {"table_cells": [rich]}}],
+                "pictures": [
+                    {"label": "picture", "meta": {"tabular_chart": {"chart_data": {
+                        "table_cells": [cell(0, 0, "Europe"), cell(0, 1, "210")]}}}},
+                    {"label": "picture", "prov": [{"page_no": 3}]},
+                ],
+                "body": {"children": [{"$ref": "#/tables/0"}]},
+            }),
+        );
+        let texts: Vec<_> = manifest.passages.iter().map(|p| p.text.as_str()).collect();
+        assert_eq!(
+            texts,
+            ["At most 200 dollars", "At most 200 dollars", "Europe | 210"],
+            "the table, its cell, and the chart"
+        );
+        assert_eq!(manifest.silent_pictures, [3]);
     }
 
     #[test]

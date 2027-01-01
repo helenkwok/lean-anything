@@ -313,7 +313,7 @@ impl Drop for LeanSession {
 
 /// Kills `root` and everything it started. `lake serve` starts `lean --server`, which starts one
 /// worker per open file; killing only the first leaves the others running.
-fn kill_tree(root: u32) {
+pub(crate) fn kill_tree(root: u32) {
     // Read the tree first: a child is given a new parent as soon as its own dies.
     let mut pids = descendants(root, &process_parents());
     pids.insert(0, root);

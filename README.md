@@ -121,12 +121,14 @@ It builds and runs the project's own code without a sandbox, so use it on projec
 
 Markdown and plain text are unchanged. New manifest and Evidence fields (`section_path`, `pages`, `bbox`, `row`, `col`, `formula`) are omitted when empty, so existing manifests stay valid. A Lean `SourceSpan` can carry the same `pages`, `bbox`, `row`, and `col`, all defaulted, so current `span := none` rules still elaborate.
 
-Raw formats (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.tex`, `.xbrl`, `.odt`, `.epub`, images, and others) are not parsed in-process. `ingest` hashes the file, checks `.lean-anything/cache/docling/<sha256>.dclg` (or `.json`), and on a miss calls one optional backend:
+Raw formats (`.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.tex`, `.xbrl`, `.odt`, `.epub`, images, and others) are not parsed in-process. `ingest` hashes the file, checks `.lean-anything/cache/docling/<sha256>.dclg` (or `.json`), and on a miss calls one optional backend. A `.note` beside each cached file records the converter and its version. A conversion made by a different executable or URL is not reused, and `--refresh` converts again after an upgrade.
 
 1. **docling-serve**, when `--docling-url` or `LEAN_ANYTHING_DOCLING_URL` is set. The client `POST`s the file to `{url}/v1/convert/file` and reads `doclang_content` or `json_content`.
 2. **The `docling` CLI**, from `--docling-bin`, `LEAN_ANYTHING_DOCLING_BIN`, or `PATH`. The invocation is `docling --quiet --to doclang|json --output-file <cache> <source>`.
 
-A URL wins when both are set. If neither is available, ingest returns Evidence status `unknown` and names three fixes: install `docling`, point at `docling-serve`, or pass a `.dclg` / DoclingDocument JSON file you already converted. `--converter docling` forces that bridge even for a file that could be parsed natively. `--docling-to json` asks Docling for DoclingDocument JSON instead of DocLang.
+A URL wins when both are set. If neither is available, ingest returns Evidence status `unknown` and names three fixes: install `docling`, point at `docling-serve`, or pass a `.dclg` / DoclingDocument JSON file you already converted. `--converter docling` forces that bridge even for a file that could be parsed natively. `--docling-to json` asks Docling for DoclingDocument JSON instead of DocLang. A conversion is stopped after 1800 seconds for the CLI and 180 for a URL; `--convert-timeout` changes that. There is no memory limit.
+
+For Word and HTML files, prefer `--docling-to json`. In Docling 2.159.2, DocLang joins two neighboring paragraphs when both have formatting inside them, and joins such a paragraph to a heading just above it. The JSON keeps them apart.
 
 Docling's own MCP server can sit beside this one. It converts the raw file; `lean-anything mcp` then ingests the result and runs the Lean gate:
 
@@ -146,6 +148,36 @@ Docling's own MCP server can sit beside this one. It converts the raw file; `lea
 ```
 
 Ask Docling to convert the PDF into a DoclingDocument (or export `.dclg` with the CLI / `docling-serve`). Then call lean-anything's `ingest` tool on that file. The two servers stay separate: this binary never embeds Docling.
+
+### What a conversion lost
+
+A quote check compares Lean with the converter's output. If the converter left a clause out, every quote still matches. So for a converted file, `ingest`, `audit`, and `gate` read the original a second time without the converter and compare the numbers and the rule words ("must", "not", "except", and so on) of the two readings:
+
+| Original | Second reading |
+| --- | --- |
+| `.pdf` | `pdftotext`, if it is installed |
+| `.docx`, `.pptx`, `.odt`, `.ods`, `.odp` | the text in the file's own XML |
+| `.html`, `.htm`, `.xhtml` | the text outside tags, scripts, and hidden elements |
+| anything else | none. The result lists the file under `unknowns` |
+
+- `ingest` lists what is missing under `unknowns`, by page or by part (`word/footnotes.xml`), and saves the comparison in the manifest.
+- `gate` compares again and fails with `unread page 3: the original has 1 number (30) and 1 rule word (except) that the converted text does not`. Convert the file another way, or read that part yourself and account for each item in `formalization.yaml`, which makes the result `Contestable`:
+
+  ```yaml
+  unread:
+    - location: page 3
+      items: ["30", except]
+      reason: A footnote on tips, which this model leaves out.
+  ```
+
+- With `--out`, the converter's output is kept beside the manifest (`manifest.converted.dclg`). Commit it: `gate` parses it again, and fails if the manifest no longer matches.
+- A cited passage with a number that only the converter saw is listed under `unknowns`. So are pictures without text, and pages with no text layer.
+
+The limits of this check: it counts words and numbers and does not know where in a page they belong, so a value moved to the wrong table row passes. A second reading cannot see text inside an image. Rule words are English. Ordinary words are not compared.
+
+A `.dclg` or DoclingDocument JSON file you converted yourself has no original to compare with. Ingest the original to get this check.
+
+On the 200 PDFs of [opendataloader-bench](https://github.com/opendataloader-project/opendataloader-bench), compared with the Docling 2.84.0 output that project publishes, the second reading reported 854 numbers and 20 rule words as missing. The benchmark's reference texts agree on 847 and 20. By the same references that output lacks 1,504 numbers, so the check found a little over half; the others are not in the PDFs' text layer. That output is Markdown, which leaves out page headers and footers; DocLang and JSON keep them.
 
 ## Verified example
 
@@ -172,7 +204,7 @@ A passing gate on this example is `Contestable` on purpose: the mileage countere
 | Command | What it does |
 | --- | --- |
 | `init <dir> --name <Name> [--profile core\|mathlib] [--lean-lib <path>] [--force]` | Writes `lean-toolchain`, a strict `lakefile.toml`, `formalization.yaml`, and a starter module. `mathlib` also requires `mathlib` at `v4.37.0`. |
-| `ingest <file> [--out manifest.json] [--converter docling] [--docling-url URL] [--docling-bin PATH] [--docling-to doclang\|json] [--cache-dir DIR]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions. DocLang (`.dclg`) and DoclingDocument JSON keep section paths, pages, bounding boxes, table cells, and formulas. Raw PDF, Office, HTML, LaTeX, XBRL, and image files go through an optional Docling bridge. |
+| `ingest <file> [--out manifest.json] [--converter docling] [--docling-url URL] [--docling-bin PATH] [--docling-to doclang\|json] [--cache-dir DIR] [--refresh] [--convert-timeout SECONDS]` | Markdown becomes hierarchical passages. A `.dmn` file becomes DMN 1.6 decisions. DocLang (`.dclg`) and DoclingDocument JSON keep section paths, pages, bounding boxes, table cells, and formulas. Raw PDF, Office, HTML, LaTeX, XBRL, and image files go through an optional Docling bridge. |
 | `check <file-or-project>` | Elaborates a file on the persistent Lean server, or builds a project with `lake build --wfail`. Falls back to `lake env lean` if the server cannot start. |
 | `goals <file> --line N --column N` | `$/lean/plainGoal` and `$/lean/plainTermGoal`. Lines and columns are 1-based. |
 | `hover <file> --line N --column N` | Elaborator hover type. |
@@ -198,6 +230,7 @@ warningAsError = true
 - Every `Rule`, gap, and counterexample quote is a verbatim substring of the cited passage, and `contentHash` is the SHA-256 of that quote.
 - Every source quantity, comparator/number pair, and override cue is present in Lean outside comments and strings. A comparator counts when its constructor (`.gt`, `.le`, …) or operator sits on the same line as the numeral. Override counts use `.subjectTo`, `.notwithstanding`, `.exception`, `.deeming`, and `.supersedes`.
 - Every `Rule` has a `NonVacuousWitness`. `.bool true` and `trivial` proofs are rejected.
+- For a source that a converter read: the manifest matches the kept conversion, and every number and rule word of a second reading of the original is in it. See [What a conversion lost](#what-a-conversion-lost).
 - Normative passages are cited, unless `formalization.yaml` lists them under `out_of_scope` with a reason.
 - Optional expectations: a `BoundarySuite`, a `ConflictFinding`, a `GapFinding`, a `Counterexample`. `DmnBoundary`, `DmnOverlap`, and `DmnGap` satisfy the boundary, conflict, and gap expectations.
 - When the manifest has DMN decisions: every decision, table, column, and rule id appears as a Lean string; every hit policy appears as its `HitPolicy` constructor (`.unique`, `.first`, `.priority`, `.any`, `.collect`, `.ruleOrder`, `.outputOrder`); every numeric literal and comparator from a unary test or output is accounted for like any other quantity.

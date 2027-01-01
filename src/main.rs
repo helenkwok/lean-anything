@@ -57,6 +57,12 @@ enum Commands {
         /// SHA-256 cache directory. Defaults to `.lean-anything/cache/docling`.
         #[arg(long)]
         cache_dir: Option<PathBuf>,
+        /// Convert again even when the cache has this file.
+        #[arg(long)]
+        refresh: bool,
+        /// Seconds before a conversion is stopped. Defaults to 1800 for the CLI, 180 for a URL.
+        #[arg(long, value_name = "SECONDS")]
+        convert_timeout: Option<u64>,
     },
     /// Elaborate a Lean file or project.
     Check {
@@ -164,6 +170,8 @@ fn dispatch(cli: Cli) -> lean_anything::error::Result<Option<commands::ToolOutpu
             docling_bin,
             docling_to,
             cache_dir,
+            refresh,
+            convert_timeout,
         } => Ok(Some(commands::ingest(
             &source,
             out.as_deref(),
@@ -173,6 +181,8 @@ fn dispatch(cli: Cli) -> lean_anything::error::Result<Option<commands::ToolOutpu
                 docling_bin: docling_bin.map(|path| path.display().to_string()),
                 docling_to,
                 cache_dir,
+                refresh,
+                timeout: convert_timeout,
             },
         )?)),
         Commands::Check { path, project } => {

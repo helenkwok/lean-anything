@@ -1,0 +1,29 @@
+<doclang version="0.11">
+  <heading level="2">Expense rules</heading>
+  <text>1. Receipts are required above 25 dollars.</text>
+  2. A meal <bold>must not</bold> exceed 75 dollars.
+  <heading level="3">Approval 3. A director may approve up to 5000 dollars, <italic>except</italic> for alcohol.</heading>
+  <table>
+    <ched/>
+    Region
+    <ched/>
+    Item
+    <ched/>
+    Limit
+    <nl/>
+    <fcel/>
+    Europe
+    <fcel/>
+    Hotel
+    <fcel/>
+    200 dollars
+    <nl/>
+    <ucel/>
+    <fcel/>
+    Taxi
+    <fcel/>
+    40 dollars
+    <nl/>
+  </table>
+  <text>End of rules.</text>
+</doclang>

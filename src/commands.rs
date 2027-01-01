@@ -37,7 +37,7 @@ impl Default for App {
 }
 
 pub fn ingest(source: &Path, out: Option<&Path>, options: &IngestOptions) -> Result<ToolOutput> {
-    let prepared = match docling_bridge::prepare(source, options) {
+    let mut prepared = match docling_bridge::prepare(source, options) {
         Ok(prepared) => prepared,
         Err(BridgeError::Unavailable(message)) => {
             let bytes = fs::read(source).unwrap_or_default();
@@ -62,6 +62,18 @@ pub fn ingest(source: &Path, out: Option<&Path>, options: &IngestOptions) -> Res
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
+        if let (Some(artifact), Some(record)) =
+            (&prepared.artifact, prepared.manifest.conversion.as_mut())
+        {
+            let stem = path.file_stem().and_then(|stem| stem.to_str());
+            let name = format!(
+                "{}.converted.{}",
+                stem.unwrap_or("manifest"),
+                artifact.extension
+            );
+            fs::write(path.with_file_name(&name), &artifact.bytes)?;
+            record.saved = Some(name);
+        }
         fs::write(
             path,
             serde_json::to_string_pretty(&prepared.manifest)? + "\n",
@@ -83,7 +95,7 @@ pub fn ingest(source: &Path, out: Option<&Path>, options: &IngestOptions) -> Res
         provenance_spans(source, &bytes, &prepared.manifest),
         Coverage::new(normative as u64, prepared.manifest.passages.len() as u64),
         prepared.limitations,
-        Vec::new(),
+        prepared.unknowns,
     );
     Ok(finish(evidence))
 }

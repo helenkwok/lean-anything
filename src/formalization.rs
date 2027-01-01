@@ -60,6 +60,16 @@ pub struct OutOfScope {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unread {
+    /// As the gate names it: `page 3`, or a part such as `word/footnotes.xml`.
+    pub location: String,
+    /// Every missing number and rule word this entry accounts for. Anything else that is missing
+    /// there still fails, so one entry cannot cover a later loss.
+    pub items: Vec<String>,
+    pub reason: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Expectations {
     #[serde(default = "yes")]
     pub require_full_coverage: bool,
@@ -127,6 +137,9 @@ pub struct Formalization {
     pub contestable: Vec<ContestablePoint>,
     #[serde(default)]
     pub out_of_scope: Vec<OutOfScope>,
+    /// Text that the original has and its conversion does not, read by a person instead.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<Unread>,
 }
 
 fn default_profile() -> String {
@@ -359,6 +372,7 @@ pub fn fresh_formalization(name: &str, module: &str, profile: &str) -> Formaliza
         dismissals: Vec::new(),
         contestable: Vec::new(),
         out_of_scope: Vec::new(),
+        unread: Vec::new(),
     }
 }
 
